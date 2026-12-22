@@ -1,0 +1,259 @@
+<Window x:Class="VietDub.WPF.ApiKeyGuideWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Hướng Dẫn Lấy API Key &amp; Cấu Hình Dịch Vụ AI - Trình Phát Late" 
+        Height="680" Width="860" MinHeight="550" MinWidth="750"
+        WindowStartupLocation="CenterOwner"
+        Background="#0F172A" Foreground="#F8FAFC">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- HEADER -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="🔑 Hướng Dẫn Lấy API Key &amp; Cấu Hình Dịch Vụ AI" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" />
+            <TextBlock Text="Chọn nhà cung cấp AI bên dưới để tự động mở trang tạo API Key trên trình duyệt và áp dụng mẫu cấu hình sẵn." 
+                       FontSize="13" Foreground="#94A3B8" Margin="0,4,0,0" />
+        </StackPanel>
+
+        <!-- SECURITY & PRIVACY DECLARATION -->
+        <Border Grid.Row="1" Background="#064E3B" BorderBrush="#10B981" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="🛡️" FontSize="26" VerticalAlignment="Top" Margin="0,2,12,0" />
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="TUYÊN BỐ HOẠT ĐỘNG CỤC BỘ &amp; BẢO MẬT TUYỆT ĐỐI (100% PRIVATE &amp; LOCAL)" 
+                               FontWeight="Bold" Foreground="#6EE7B7" FontSize="13" Margin="0,0,0,4" />
+                    <TextBlock Foreground="#E2E8F0" FontSize="12" TextWrapping="Wrap" LineHeight="18">
+                        • <Run FontWeight="SemiBold">Hoạt động ngoại tuyến:</Run> Quá trình phát video, hiển thị phụ đề và giọng đọc thuyết minh tiếng Việt (Piper TTS) chạy 100% cục bộ trên máy tính của bạn, không cần kết nối internet.<LineBreak/>
+                        • <Run FontWeight="SemiBold">Mã hóa an toàn:</Run> API Key được mã hóa bằng công nghệ Windows DPAPI trên chính tài khoản Windows của bạn (không lưu plain text).<LineBreak/>
+                        • <Run FontWeight="SemiBold">Không máy chủ trung gian:</Run> Khi dịch phụ đề, ứng dụng gửi trực tiếp câu văn từ máy bạn đến máy chủ nhà cung cấp bạn chọn qua HTTPS. Tuyệt đối KHÔNG thu thập, KHÔNG lưu trữ trung gian và KHÔNG công khai API Key lên Internet.
+                    </TextBlock>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- PROVIDERS LIST -->
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,0,0,12">
+            <StackPanel>
+
+                <!-- CARD 1: GOOGLE GEMINI API -->
+                <Border Background="#1E293B" BorderBrush="#3B82F6" BorderThickness="1.5" CornerRadius="8" Padding="16" Margin="0,0,0,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Top Title & Badge -->
+                        <Grid Grid.Row="0" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <WrapPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="🌟 Google Gemini API" FontSize="16" FontWeight="Bold" Foreground="#60A5FA" VerticalAlignment="Center" />
+                                <Border Background="#1D4ED8" CornerRadius="4" Padding="6,2" Margin="10,2,0,2" VerticalAlignment="Center">
+                                    <TextBlock Text="KHUYÊN DÙNG • DỊCH CHUẨN TIẾNG VIỆT" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF" />
+                                </Border>
+                                <Border Background="#065F46" CornerRadius="4" Padding="6,2" Margin="6,2,0,2" VerticalAlignment="Center">
+                                    <TextBlock Text="MIỄN PHÍ CAO" FontSize="10" FontWeight="Bold" Foreground="#34D399" />
+                                </Border>
+                            </WrapPanel>
+                        </Grid>
+
+                        <!-- Content & Action Buttons -->
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2.5*" />
+                                <ColumnDefinition Width="1.2*" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                <TextBlock Text="Dạng API Key mẫu:  AIzaSyD-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (khoảng 39 ký tự)" 
+                                           FontWeight="SemiBold" Foreground="#FDE047" FontSize="12" Margin="0,0,0,4" />
+                                <TextBlock Text="Base URL chuẩn:       https://generativelanguage.googleapis.com/v1beta/openai/" 
+                                           Foreground="#CBD5E1" FontSize="11" FontFamily="Consolas" Margin="0,0,0,2" />
+                                <TextBlock Text="Model đề xuất:          gemini-3.8-flash (Mới nhất) • gemini-2.5-flash • gemini-1.5-flash" 
+                                           Foreground="#CBD5E1" FontSize="11" FontFamily="Consolas" Margin="0,0,0,8" />
+                                <TextBlock Text="💡 Các bước lấy Key: 1. Bấm nút bên cạnh để vào Google AI Studio > 2. Đăng nhập Google > 3. Bấm '+ Create API key' > 4. Copy mã có dạng AIzaSy... dán vào app." 
+                                           Foreground="#94A3B8" FontSize="11" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <Button Content="🌐 Mở Trang Lấy Key" Click="BtnOpenGeminiUrl_Click" Background="#2563EB" Foreground="#FFFFFF" Margin="0,0,0,8" Padding="10,8" FontWeight="Bold" Cursor="Hand" />
+                                <Button Content="⚡ Áp Dụng Mẫu Này" Click="BtnApplyGemini_Click" Background="#334155" Foreground="#F8FAFC" Padding="10,6" Cursor="Hand" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- CARD 2: GROQCLOUD -->
+                <Border Background="#1E293B" BorderBrush="#F59E0B" BorderThickness="1.5" CornerRadius="8" Padding="16" Margin="0,0,0,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <WrapPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="🚀 GroqCloud" FontSize="16" FontWeight="Bold" Foreground="#FBBF24" VerticalAlignment="Center" />
+                                <Border Background="#B45309" CornerRadius="4" Padding="6,2" Margin="10,2,0,2" VerticalAlignment="Center">
+                                    <TextBlock Text="TỐC ĐỘ SIÊU TỐC • 300+ TOKENS/S" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF" />
+                                </Border>
+                                <Border Background="#065F46" CornerRadius="4" Padding="6,2" Margin="6,2,0,2" VerticalAlignment="Center">
+                                    <TextBlock Text="MIỄN PHÍ" FontSize="10" FontWeight="Bold" Foreground="#34D399" />
+                                </Border>
+                            </WrapPanel>
+                        </Grid>
+
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2.5*" />
+                                <ColumnDefinition Width="1.2*" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                <TextBlock Text="Dạng API Key mẫu:  gsk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (khoảng 56 ký tự)" 
+                                           FontWeight="SemiBold" Foreground="#FDE047" FontSize="12" Margin="0,0,0,4" />
+                                <TextBlock Text="Base URL chuẩn:       https://api.groq.com/openai/v1" 
+                                           Foreground="#CBD5E1" FontSize="11" FontFamily="Consolas" Margin="0,0,0,2" />
+                                <TextBlock Text="Model đề xuất:          llama-3.3-70b-versatile hoặc llama-3.1-8b-instant" 
+                                           Foreground="#CBD5E1" FontSize="11" FontFamily="Consolas" Margin="0,0,0,8" />
+                                <TextBlock Text="💡 Các bước lấy Key: 1. Bấm nút bên cạnh vào Groq Console > 2. Đăng nhập Google/GitHub > 3. Bấm 'Create API Key' > 4. Copy mã có dạng gsk_... dán vào app." 
+                                           Foreground="#94A3B8" FontSize="11" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <Button Content="🌐 Mở Trang Lấy Key" Click="BtnOpenGroqUrl_Click" Background="#D97706" Foreground="#FFFFFF" Margin="0,0,0,8" Padding="10,8" FontWeight="Bold" Cursor="Hand" />
+                                <Button Content="⚡ Áp Dụng Mẫu Này" Click="BtnApplyGroq_Click" Background="#334155" Foreground="#F8FAFC" Padding="10,6" Cursor="Hand" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- CARD 3: OPENROUTER -->
+                <Border Background="#1E293B" BorderBrush="#8B5CF6" BorderThickness="1.5" CornerRadius="8" Padding="16" Margin="0,0,0,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <WrapPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="🌐 OpenRouter" FontSize="16" FontWeight="Bold" Foreground="#C084FC" VerticalAlignment="Center" />
+                                <Border Background="#6D28D9" CornerRadius="4" Padding="6,2" Margin="10,2,0,2" VerticalAlignment="Center">
+                                    <TextBlock Text="ĐA DẠNG 100+ MÔ HÌNH" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF" />
+                                </Border>
+                                <Border Background="#065F46" CornerRadius="4" Padding="6,2" Margin="6,2,0,2" VerticalAlignment="Center">
+                                    <TextBlock Text="CÓ MODEL :FREE" FontSize="10" FontWeight="Bold" Foreground="#34D399" />
+                                </Border>
+                            </WrapPanel>
+                        </Grid>
+
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2.5*" />
+                                <ColumnDefinition Width="1.2*" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                <TextBlock Text="Dạng API Key mẫu:  sk-or-v1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" 
+                                           FontWeight="SemiBold" Foreground="#FDE047" FontSize="12" Margin="0,0,0,4" />
+                                <TextBlock Text="Base URL chuẩn:       https://openrouter.ai/api/v1" 
+                                           Foreground="#CBD5E1" FontSize="11" FontFamily="Consolas" Margin="0,0,0,2" />
+                                <TextBlock Text="Model đề xuất:          google/gemini-flash-1.5 hoặc meta-llama/llama-3.1-8b-instruct:free" 
+                                           Foreground="#CBD5E1" FontSize="11" FontFamily="Consolas" Margin="0,0,0,8" />
+                                <TextBlock Text="💡 Các bước lấy Key: 1. Bấm nút bên cạnh vào OpenRouter > 2. Đăng nhập Google > 3. Bấm 'Create Key' > 4. Copy mã có dạng sk-or-v1-... dán vào app." 
+                                           Foreground="#94A3B8" FontSize="11" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <Button Content="🌐 Mở Trang Lấy Key" Click="BtnOpenOpenRouterUrl_Click" Background="#7C3AED" Foreground="#FFFFFF" Margin="0,0,0,8" Padding="10,8" FontWeight="Bold" Cursor="Hand" />
+                                <Button Content="⚡ Áp Dụng Mẫu Này" Click="BtnApplyOpenRouter_Click" Background="#334155" Foreground="#F8FAFC" Padding="10,6" Cursor="Hand" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- CARD 4: CLOUDFLARE WORKERS AI -->
+                <Border Background="#1E293B" BorderBrush="#F97316" BorderThickness="1.5" CornerRadius="8" Padding="16" Margin="0,0,0,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <WrapPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="☁️ Cloudflare Workers AI" FontSize="16" FontWeight="Bold" Foreground="#FB923C" VerticalAlignment="Center" />
+                                <Border Background="#EA580C" CornerRadius="4" Padding="6,2" Margin="10,2,0,2" VerticalAlignment="Center">
+                                    <TextBlock Text="MẠNG LƯỚI TOÀN CẦU" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF" />
+                                </Border>
+                                <Border Background="#065F46" CornerRadius="4" Padding="6,2" Margin="6,2,0,2" VerticalAlignment="Center">
+                                    <TextBlock Text="10.000 YÊU CẦU/NGÀY" FontSize="10" FontWeight="Bold" Foreground="#34D399" />
+                                </Border>
+                            </WrapPanel>
+                        </Grid>
+
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2.5*" />
+                                <ColumnDefinition Width="1.2*" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                <TextBlock Text="Dạng API Key mẫu:  Token Bearer 40 ký tự ngẫu nhiên (Ví dụ: xK7aP2m9...)" 
+                                           FontWeight="SemiBold" Foreground="#FDE047" FontSize="12" Margin="0,0,0,4" />
+                                <TextBlock Text="Base URL chuẩn:       https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1" 
+                                           Foreground="#CBD5E1" FontSize="11" FontFamily="Consolas" Margin="0,0,0,2" />
+                                <TextBlock Text="Model đề xuất:          @cf/meta/llama-3.1-8b-instruct" 
+                                           Foreground="#CBD5E1" FontSize="11" FontFamily="Consolas" Margin="0,0,0,8" />
+                                <TextBlock Text="💡 Các bước lấy Key: 1. Đăng nhập Cloudflare Dashboard > 2. Vào User Profile > API Tokens > 3. Tạo Token quyền 'Workers AI Read' > 4. Copy Token dán vào ô Key và thay {ACCOUNT_ID} bằng Account ID của bạn." 
+                                           Foreground="#94A3B8" FontSize="11" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <Button Content="🌐 Mở Trang Lấy Key" Click="BtnOpenCloudflareUrl_Click" Background="#EA580C" Foreground="#FFFFFF" Margin="0,0,0,8" Padding="10,8" FontWeight="Bold" Cursor="Hand" />
+                                <Button Content="⚡ Áp Dụng Mẫu Này" Click="BtnApplyCloudflare_Click" Background="#334155" Foreground="#F8FAFC" Padding="10,6" Cursor="Hand" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- FOOTER BUTTONS -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="Nhấn 'Áp Dụng Mẫu Này' để tự động điền URL và Model. Sau đó dán Key bạn vừa lấy vào là xong!" 
+                       Foreground="#94A3B8" FontSize="12" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Content="Đóng cửa sổ" Click="BtnClose_Click" Padding="16,8" Background="#334155" Foreground="#F8FAFC" Cursor="Hand" />
+        </Grid>
+    </Grid>
+</Window>

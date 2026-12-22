@@ -1,0 +1,10 @@
+﻿{
+  "Version": "1.0.0",
+  "ReleaseDate": "2026-12-22T16:40:18.7684403Z",
+  "ReleaseNotes": "Ph\u00E1t h\u00E0nh ch\u00EDnh th\u1EE9c Late Media v1.0.0: Tr\u00ECnh ph\u00E1t video LibVLC, d\u1ECBch ph\u1EE5 \u0111\u1EC1 AI v\u00E0 thuy\u1EBFt minh Piper TTS offline.",
+  "DownloadUrl": "https://github.com/laterani/Late-media/releases/download/v1.0.0/LateMedia-Win-x64-v1.0.0-Portable.zip",
+  "Sha256Checksum": "2ed9f5a28dd30e202b7da00a2ccaa0a3283e443bd6c030ec16a30db535dcb155",
+  "DigitalSignature": "Nem3sN/VIg\u002B2QnABrDZMSEVACxDQ3Xi/AyNIJsNCuvA/9ADhBXdlbdZ2iQguJCmbSj5galUYo1Gy\u002B63a3IH\u002BgIa\u002B9fwjiJbpntQN4RDK8SbPK7oaBLj8lEqAZvl9mZpzEipnkn/27Bkl0mt/T5bSyBBrg5jIqHx/KAZGXt/a9kBPmJyjZOj4r5UYGbFEaYV5KEpwrXsMGUb0p1yXe\u002BIKoH3GbHbkkkmtXswFNkrC1vrz7\u002BRgCpcg68nFdEsLKV9qmROJjR8OcYPDaXSh6N79NfQ55vB33JvuTrnvSn7nJoHcvRRn22G6HkKruYCOcqFVRFbGaUNOk3Dr58HJt3zRNg==",
+  "MinSupportedVersion": "1.0.0",
+  "IsMandatory": false
+}

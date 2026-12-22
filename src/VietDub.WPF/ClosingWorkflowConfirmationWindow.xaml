@@ -1,0 +1,89 @@
+<Window x:Class="VietDub.WPF.ClosingWorkflowConfirmationWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Tiến Trình Đang Chạy - Trình Phát Late"
+        Width="540" SizeToContent="Height" MinHeight="320" MaxHeight="600"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Background="{DynamicResource BgMain}" Foreground="{DynamicResource TextPrimary}">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- HEADER -->
+        <Border Grid.Row="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource AccentWarning}" BorderThickness="1.5" CornerRadius="8" Padding="14,10" Margin="0,0,0,16">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="⚠️" FontSize="28" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Tiến Trình Xử Lý Đang Chạy" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentWarning}" />
+                    <TextBlock x:Name="TxtProgressMessage" Text="Hệ thống đang tự động dịch thuật và tạo thuyết minh ngầm cho video." FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 3 ACTION OPTIONS -->
+        <StackPanel Grid.Row="1" Margin="0,0,0,16">
+            <!-- OPTION 1: Save & Stop (Recommended) -->
+            <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource AccentPrimary}" BorderThickness="1.5" CornerRadius="8" Padding="12,10" Margin="0,0,0,10" Cursor="Hand" MouseLeftButtonDown="OptionSaveAndExit_Click">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="💾" FontSize="24" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="Dừng và lưu trạng thái (Khuyên dùng)" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" FontSize="13" />
+                        <TextBlock Text="Lưu an toàn các câu đã dịch và âm thanh đã tạo vào cache. Lần sau mở app bạn có thể bấm 'Tiếp tục công việc gần nhất' để chạy tiếp mà không mất dữ liệu." 
+                                   Foreground="{DynamicResource TextSecondary}" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0" LineHeight="16" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- OPTION 2: Run in Background -->
+            <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,10" Cursor="Hand" MouseLeftButtonDown="OptionRunInBackground_Click">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="⚙️" FontSize="24" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="Tiếp tục chạy nền" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" FontSize="13" />
+                        <TextBlock Text="Thu nhỏ cửa sổ ứng dụng và để tiến trình tiếp tục chạy tự động trong nền cho đến khi hoàn thành." 
+                                   Foreground="{DynamicResource TextSecondary}" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0" LineHeight="16" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- OPTION 3: Discard and Exit -->
+            <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,0" Cursor="Hand" MouseLeftButtonDown="OptionDiscardAndExit_Click">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="✕" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource AccentDanger}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="Hủy bỏ hoàn toàn và thoát" FontWeight="Bold" Foreground="{DynamicResource AccentDanger}" FontSize="13" />
+                        <TextBlock Text="Hủy tiến trình đang chạy ngay lập tức, xóa các tệp âm thanh dở dang và thoát ứng dụng." 
+                                   Foreground="{DynamicResource TextSecondary}" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0" LineHeight="16" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+
+        <!-- FOOTER: CANCEL / KEEP OPEN BUTTON -->
+        <Grid Grid.Row="2">
+            <Button x:Name="BtnCancelClose" Content="Quay lại ứng dụng (Không thoát)" Click="BtnCancelClose_Click" 
+                    Background="Transparent" BorderBrush="{DynamicResource BorderColor}" Foreground="{DynamicResource TextSecondary}" 
+                    Padding="14,6" FontSize="11.5" HorizontalAlignment="Right" IsCancel="True" />
+        </Grid>
+    </Grid>
+</Window>

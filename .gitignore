@@ -1,0 +1,47 @@
+# .NET Build artifacts
+[Bb]in/
+[Oo]bj/
+**/[Bb]in/
+**/[Oo]bj/
+*_wpftmp.csproj
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Publish outputs (standalone builds)
+publish/
+Publish/
+**/publish/
+
+# App Data, Cache & Logs
+cache/
+Cache/
+temp/
+Temp/
+logs/
+*.log
+*.tmp
+test.wav
+tools/piper/test_output.wav
+
+# Sensitive Settings & Secrets
+settings.dat
+*.secret
+appsettings.local.json
+
+# Visual Studio / Rider / VSCode
+.vs/
+.idea/
+.vscode/
+
+# Downloaded native binaries & heavy speech models
+# (Sử dụng tools/piper/download_piper.ps1 để tải về khi cần)
+tools/piper/*.exe
+tools/piper/*.dll
+tools/piper/*.ort
+tools/piper/**/*.onnx
+tools/piper/espeak-ng-data/
+tools/piper/pkgconfig/
+!tools/piper/download_piper.ps1
+!tools/piper/voices/*.json

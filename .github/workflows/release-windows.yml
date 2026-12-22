@@ -1,0 +1,95 @@
+name: Release Late Media (Windows x64)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Phiên bản phát hành (VD: 1.0.1)"
+        required: true
+        type: string
+      release_notes:
+        description: "Ghi chú phát hành"
+        required: true
+        default: "Cập nhật cải tiến và sửa lỗi cho Late Media."
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-sign-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Update version metadata in source
+        shell: pwsh
+        run: |
+          $ver = "${{ inputs.version }}".Trim()
+          if ($ver -notmatch '^\d+\.\d+\.\d+$') { throw "Version không hợp lệ (cần dạng X.Y.Z): $ver" }
+          $appConst = "src/VietDub.Core/Common/AppConstants.cs"
+          (Get-Content $appConst -Raw) -replace 'CurrentAppVersion\s*=\s*"[^"]+"', "CurrentAppVersion = `"$ver`"" | Set-Content $appConst -NoNewline
+          $csproj = "src/VietDub.WPF/VietDub.WPF.csproj"
+          (Get-Content $csproj -Raw) -replace '<Version>[^<]+</Version>', "<Version>$ver</Version>" | Set-Content $csproj -NoNewline
+
+      - name: Restore & Run Unit Tests
+        shell: pwsh
+        run: |
+          dotnet restore VietDub.sln
+          dotnet test VietDub.sln --no-restore -c Release
+
+      - name: Download Piper TTS & Vietnamese Voice
+        shell: pwsh
+        run: |
+          .\tools\piper\download_piper.ps1
+
+      - name: Build, Package & Sign Manifest
+        shell: pwsh
+        env:
+          SIGNING_PRIVATE_KEY: ${{ secrets.LATE_MEDIA_SIGNING_PRIVATE_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:SIGNING_PRIVATE_KEY)) {
+            throw "Thiếu GitHub Secret LATE_MEDIA_SIGNING_PRIVATE_KEY"
+          }
+          $keyFile = Join-Path "${{ runner.temp }}" "late-media-signing.pem"
+          [System.IO.File]::WriteAllText($keyFile, $env:SIGNING_PRIVATE_KEY.Trim(), [System.Text.Encoding]::ASCII)
+          .\Publish-Windows.ps1 -Version "${{ inputs.version }}" -ReleaseNotes "${{ inputs.release_notes }}" -PrivateKeyPath $keyFile -SignManifest
+
+      - name: Cleanup Temporary Signing Key
+        if: always()
+        shell: pwsh
+        run: |
+          $keyFile = Join-Path "${{ runner.temp }}" "late-media-signing.pem"
+          if (Test-Path $keyFile) { Remove-Item $keyFile -Force }
+
+      - name: Commit Signed Manifest & Version Bump
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update_manifest.json src/VietDub.Core/Common/AppConstants.cs src/VietDub.WPF/VietDub.WPF.csproj
+          if ((git status --porcelain).Length -gt 0) {
+            git commit -m "chore(release): release v${{ inputs.version }} & signed update_manifest.json"
+            git push origin HEAD:main
+          }
+
+      - name: Create GitHub Release with EXE & ZIP
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ inputs.version }}
+          name: Late Media v${{ inputs.version }} (Windows x64)
+          body: |
+            Phiên bản **Late Media v${{ inputs.version }}** — ${{ inputs.release_notes }}
+            - **`LateMedia-Setup-Win-x64-v${{ inputs.version }}.exe`**: Trình cài đặt 1 tệp độc lập cho Windows 10/11 64-bit.
+            - **`LateMedia-Win-x64-v${{ inputs.version }}-Portable.zip`**: Bản chạy di động (dùng cho tự động cập nhật kèm chữ ký RSA-SHA256).
+          files: |
+            publish/LateMedia-Setup-Win-x64-v${{ inputs.version }}.exe
+            publish/LateMedia-Win-x64-v${{ inputs.version }}-Portable.zip

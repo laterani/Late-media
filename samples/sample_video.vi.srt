@@ -1,0 +1,24 @@
+1
+00:00:01,000 --> 00:00:04,500
+Chào mừng bạn đến với Trình Phát Late!
+Trình phát video thông minh hỗ trợ thuyết minh AI.
+
+2
+00:00:05,000 --> 00:00:09,200
+Tích hợp engine LibVLC mạnh mẽ, phát mượt mà mọi định dạng video.
+
+3
+00:00:10,000 --> 00:00:14,000
+Trí tuệ nhân tạo dịch phụ đề theo ngữ cảnh với độ chính xác cao.
+
+4
+00:00:15,000 --> 00:00:19,500
+Piper Text-to-Speech tạo giọng thuyết minh tiếng Việt hoàn toàn ngoại tuyến.
+
+5
+00:00:20,500 --> 00:00:24,800
+Bạn có thể tùy chỉnh âm lượng video gốc và giọng thuyết minh độc lập.
+
+6
+00:00:25,500 --> 00:00:29,500
+Chúc bạn có những trải nghiệm xem phim tuyệt vời cùng Trình Phát Late!

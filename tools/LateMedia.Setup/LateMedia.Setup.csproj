@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>1.0.0</Version>
+    <AssemblyName>LateMedia-Setup</AssemblyName>
+    <AssemblyTitle>Trình Cài Đặt Late Media</AssemblyTitle>
+    <Product>Late Media</Product>
+    <Description>Trình cài đặt Late Media (VietDub Player) độc lập cho Windows 10/11 64-bit</Description>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(PayloadZipPath)' != '' AND Exists('$(PayloadZipPath)')">
+    <EmbeddedResource Include="$(PayloadZipPath)">
+      <LogicalName>LateMediaPayload.zip</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+</Project>

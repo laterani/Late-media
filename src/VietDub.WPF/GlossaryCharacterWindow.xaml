@@ -1,0 +1,90 @@
+<Window x:Class="VietDub.WPF.GlossaryCharacterWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Hồ Sơ Nhân Vật &amp; Từ Điển Thuật Ngữ (Glossary &amp; Character Profiles)" Height="580" Width="840"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgMain}" Foreground="{DynamicResource TextPrimary}">
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Compact Header -->
+        <TextBlock Grid.Row="0" Text="👥 Nhân Vật, Xưng Hô &amp; Từ Điển Thuật Ngữ" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,10"
+                   ToolTip="Thiết lập tên nhân vật, giới tính, cách xưng hô và thuật ngữ riêng để AI dịch nhất quán toàn bộ video" />
+
+        <!-- TabControl -->
+        <TabControl Grid.Row="1">
+            <!-- TAB 1: Characters -->
+            <TabItem Header="👤 Nhân Vật &amp; Xưng Hô">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button Content="➕ Thêm Nhân Vật" Click="BtnAddCharacter_Click" Style="{StaticResource BtnPrimary}" Padding="10,5" FontSize="12" Margin="0,0,6,0" />
+                        <Button Content="🗑 Xóa Chọn" Click="BtnDeleteCharacter_Click" Style="{StaticResource BtnDanger}" Padding="10,5" FontSize="12" />
+                    </StackPanel>
+                    <Border Grid.Row="1" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+                        <DataGrid x:Name="DgCharacters" AutoGenerateColumns="False" CanUserAddRows="True"
+                                  Background="Transparent" RowBackground="{DynamicResource BgCard}" AlternatingRowBackground="{DynamicResource BgRowAlt}"
+                                  Foreground="{DynamicResource TextPrimary}" BorderThickness="0"
+                                  GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource BorderColor}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Tên Nhân Vật" Binding="{Binding Name}" Width="140" />
+                                <DataGridComboBoxColumn Header="Giới Tính" Width="100" x:Name="ColGender" />
+                                <DataGridTextColumn Header="Vai Trò" Binding="{Binding Role}" Width="120" />
+                                <DataGridTextColumn Header="Xưng (Tôi, Anh...)" Binding="{Binding PronounSelf}" Width="120" />
+                                <DataGridTextColumn Header="Gọi Người Khác" Binding="{Binding CallingOthers}" Width="140" />
+                                <DataGridTextColumn Header="Ghi Chú" Binding="{Binding Notes}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- TAB 2: Glossary Terms -->
+            <TabItem Header="📖 Từ Điển Thuật Ngữ">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button Content="➕ Thêm Thuật Ngữ" Click="BtnAddTerm_Click" Style="{StaticResource BtnPrimary}" Padding="10,5" FontSize="12" Margin="0,0,6,0" />
+                        <Button Content="🗑 Xóa Chọn" Click="BtnDeleteTerm_Click" Style="{StaticResource BtnDanger}" Padding="10,5" FontSize="12" />
+                    </StackPanel>
+                    <Border Grid.Row="1" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+                        <DataGrid x:Name="DgTerms" AutoGenerateColumns="False" CanUserAddRows="True"
+                                  Background="Transparent" RowBackground="{DynamicResource BgCard}" AlternatingRowBackground="{DynamicResource BgRowAlt}"
+                                  Foreground="{DynamicResource TextPrimary}" BorderThickness="0"
+                                  GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource BorderColor}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Từ / Cụm Từ Gốc" Binding="{Binding SourceTerm}" Width="200" />
+                                <DataGridTextColumn Header="Dịch Thành (Tiếng Việt)" Binding="{Binding TargetTerm}" Width="200" />
+                                <DataGridTextColumn Header="Phân Loại" Binding="{Binding Category}" Width="120" />
+                                <DataGridCheckBoxColumn Header="Phân biệt hoa/thường" Binding="{Binding CaseSensitive}" Width="140" />
+                                <DataGridTextColumn Header="Ghi Chú" Binding="{Binding Notes}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <!-- Footer -->
+        <Grid Grid.Row="2" Margin="0,14,0,0">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <Button Content="📥 Nạp từ JSON..." Click="BtnImportJson_Click" Margin="0,0,8,0" />
+                <Button Content="📤 Xuất ra JSON..." Click="BtnExportJson_Click" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Lưu &amp; Áp Dụng" Click="BtnSave_Click" Style="{StaticResource BtnPrimary}" Margin="0,0,8,0" Padding="16,6" />
+                <Button Content="Hủy" Click="BtnCancel_Click" Padding="14,6" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

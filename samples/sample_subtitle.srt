@@ -1,0 +1,24 @@
+1
+00:00:01,000 --> 00:00:04,500
+Welcome to Trình Phát Late!
+The modern video player with AI dubbing.
+
+2
+00:00:05,000 --> 00:00:09,200
+Powered by the robust LibVLC engine, supporting all popular video formats.
+
+3
+00:00:10,000 --> 00:00:14,000
+Artificial intelligence translates subtitles with deep contextual awareness.
+
+4
+00:00:15,000 --> 00:00:19,500
+Piper Text-to-Speech synthesizes natural Vietnamese voices locally and securely.
+
+5
+00:00:20,500 --> 00:00:24,800
+You can adjust the video volume and dubbing voice volume independently.
+
+6
+00:00:25,500 --> 00:00:29,500
+Enjoy your watching experience with Trình Phát Late!

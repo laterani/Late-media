@@ -1,0 +1,1248 @@
+<Window x:Class="VietDub.WPF.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
+        xmlns:conv="clr-namespace:VietDub.WPF.Converters"
+        mc:Ignorable="d"
+        Title="Late Media - Trình Phát Video Thuyết Minh &amp; Dịch Phụ Đề AI" 
+        Height="780" Width="1240"
+        MinHeight="360" MinWidth="480"
+        Background="{DynamicResource BgMain}"
+        Foreground="{DynamicResource TextPrimary}"
+        WindowStartupLocation="CenterScreen"
+        AllowDrop="True"
+        Drop="Window_Drop"
+        DragOver="Window_DragOver">
+
+    <Window.Resources>
+        <conv:AudioStatusConverter x:Key="AudioStatusConverter" />
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition x:Name="RowTopBar" Height="46" /> <!-- Top Bar -->
+            <RowDefinition x:Name="RowWorkflow" Height="Auto" /> <!-- Compact Workflow Stepper -->
+            <RowDefinition Height="*" />  <!-- Main Content (Player & Sidebar) -->
+            <RowDefinition x:Name="RowStatusBar" Height="28" /> <!-- Status Bar -->
+        </Grid.RowDefinitions>
+
+        <!-- TOP BAR & UNIFIED COMMAND MENU -->
+        <Border x:Name="TopBarBorder" Grid.Row="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1" Padding="14,4">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Logo & App Name -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="{DynamicResource AccentPrimary}" CornerRadius="8" Width="28" Height="28" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <TextBlock Text="▶" FontSize="13" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,0,0,0" />
+                    </Border>
+                    <TextBlock x:Name="TxtAppTitle" Text="Late Media" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                    <Border x:Name="BadgeAppVersion" Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="10" Padding="7,1" Margin="8,0,12,0" VerticalAlignment="Center">
+                        <TextBlock Text="v1.0" FontSize="10" Foreground="{DynamicResource AccentInfo}" FontWeight="SemiBold" />
+                    </Border>
+                </StackPanel>
+
+                <!-- Sleek Command Bar (Thanh lệnh) -->
+                <Menu x:Name="MainCommandMenu" Grid.Column="1" VerticalAlignment="Center">
+                    <MenuItem Header="📁 Tệp">
+                        <MenuItem Header="📁 Mở Video..." Click="BtnOpenVideo_Click" />
+                        <MenuItem Header="💬 Mở Phụ Đề rời..." Click="BtnOpenSubtitle_Click" />
+                        <Separator />
+                        <MenuItem Header="📂 Mở gói dự án (.vdp)... (Ctrl+O)" Click="MenuOpenProject_Click" />
+                        <MenuItem Header="💾 Lưu gói dự án (.vdp)... (Ctrl+S)" Click="MenuSaveProject_Click" />
+                        <MenuItem Header="🔄 Tiếp tục công việc gần nhất..." Click="BtnResumeLastProject_Click" />
+                        <Separator />
+                        <MenuItem Header="📄 Xuất phụ đề tiếng Việt (.srt)..." Click="MenuExportViSrt_Click" />
+                        <MenuItem Header="🌐 Xuất phụ đề song ngữ (.srt)..." Click="MenuExportBilingualSrt_Click" />
+                        <MenuItem Header="📑 Xuất phụ đề WebVTT (.vtt)..." Click="MenuExportVtt_Click" />
+                        <Separator />
+                        <MenuItem Header="🎵 Xuất toàn bộ Audio thuyết minh (.wav)..." Click="MenuExportAudioTrack_Click" />
+                        <MenuItem Header="🎬 Xuất Video thuyết minh (.mp4 qua FFmpeg)..." Click="MenuExportDubbedVideo_Click" />
+                    </MenuItem>
+                    <MenuItem Header="💬 Phụ Đề">
+                        <MenuItem x:Name="CmdMenuUndo" Header="↩ Hoàn tác (Ctrl+Z)" Click="BtnUndo_Click" IsEnabled="False" />
+                        <MenuItem x:Name="CmdMenuRedo" Header="↪ Làm lại (Ctrl+Y)" Click="BtnRedo_Click" IsEnabled="False" />
+                        <Separator />
+                        <MenuItem Header="🔍 Tìm &amp; Thay thế... (Ctrl+F)" Click="BtnFindReplace_Click" />
+                        <MenuItem Header="⏱ Chỉnh Delay / Tốc độ..." Click="BtnShiftDelay_Click" />
+                        <MenuItem Header="🔗 Gộp các câu chọn (Ctrl+M)" Click="BtnMergeItems_Click" />
+                        <MenuItem Header="✂ Tách câu chọn làm đôi (Ctrl+D)" Click="BtnSplitItem_Click" />
+                        <Separator />
+                        <MenuItem Header="🔍 Kiểm tra chất lượng phụ đề..." Click="BtnCheckQuality_Click" />
+                        <MenuItem Header="👥 Hồ sơ nhân vật &amp; Thuật ngữ..." Click="BtnGlossary_Click" />
+                    </MenuItem>
+                    <MenuItem Header="🤖 Công Cụ AI">
+                        <MenuItem Header="✨ Dịch miễn phí qua Claude / ChatGPT (Không cần API)..." Click="BtnOpenWebAiGuide_Click" />
+                        <MenuItem Header="🔑 Lấy API Key &amp; Cấu hình nhanh..." Click="BtnOpenApiKeyGuide_Click" />
+                        <Separator />
+                        <MenuItem Header="📋 Hàng đợi xử lý hàng loạt (Batch)..." Click="BtnBatchProcessing_Click" />
+                    </MenuItem>
+                    <MenuItem Header="⚙️ Hệ Thống">
+                        <MenuItem x:Name="CmdMenuOfflineStatus" Header="🟢 Chuyển đổi Trực tuyến / Ngoại tuyến" Click="BtnOfflineStatus_Click" />
+                        <MenuItem Header="🌓 Đổi giao diện Sáng / Tối" Click="BtnToggleTheme_Click" />
+                        <Separator />
+                        <MenuItem Header="📂 Quản lý bộ nhớ Cache..." Click="BtnOpenCacheManager_Click" />
+                        <MenuItem Header="🔄 Kiểm tra cập nhật LibVLC..." Click="BtnCheckVlcUpdate_Click" />
+                        <MenuItem Header="🔄 Kiểm tra cập nhật ứng dụng..." Click="BtnCheckAppUpdate_Click" />
+                        <MenuItem Header="🛡️ Xuất gói chẩn đoán an toàn..." Click="BtnExportDiagnosticBundle_Click" />
+                    </MenuItem>
+                </Menu>
+
+                <!-- Current Playing Title -->
+                <TextBlock x:Name="TxtVideoTitle" Grid.Column="2" Text="Chưa mở video" 
+                           Foreground="{DynamicResource TextSecondary}" FontSize="12" 
+                           VerticalAlignment="Center" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="16,0" />
+
+                <!-- Essential Quick Action Buttons (Gọn gàng tối đa) -->
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <Button x:Name="BtnOpenVideo" Content="📁 Mở Video" Click="BtnOpenVideo_Click" Margin="0,0,6,0" Style="{StaticResource BtnPrimary}" Padding="10,5" FontSize="12"
+                            AutomationProperties.Name="Mở tệp video từ máy tính"
+                            ToolTip="Mở tệp video từ máy tính (MP4, MKV, AVI, WebM...)" />
+                    <Button x:Name="BtnOpenSubtitle" Content="💬 Phụ Đề" Click="BtnOpenSubtitle_Click" Margin="0,0,6,0" Padding="9,5" FontSize="12"
+                            AutomationProperties.Name="Mở tệp phụ đề rời SRT"
+                            ToolTip="Mở tệp phụ đề rời định dạng SRT" />
+                    <Button x:Name="BtnToggleTheme" Content="🌙" Click="BtnToggleTheme_Click" Margin="0,0,0,0" Padding="8,5" FontSize="12"
+                            AutomationProperties.Name="Chuyển đổi giao diện Tối hoặc Sáng"
+                            ToolTip="Đổi giao diện Tối / Sáng" />
+
+                    <!-- Hidden legacy proxies to preserve code-behind references cleanly -->
+                    <Button x:Name="BtnOfflineStatus" Visibility="Collapsed" Click="BtnOfflineStatus_Click" />
+                    <Button x:Name="BtnProjectMenu" Visibility="Collapsed" Click="BtnProjectMenu_Click">
+                        <Button.ContextMenu>
+                            <ContextMenu x:Name="MenuProjectOptions">
+                                <MenuItem Header="📂 Mở gói dự án (.vdp)... (Ctrl+O)" Click="MenuOpenProject_Click" />
+                                <MenuItem Header="💾 Lưu gói dự án (.vdp)... (Ctrl+S)" Click="MenuSaveProject_Click" />
+                                <Separator />
+                                <MenuItem Header="🔄 Tiếp tục công việc gần nhất..." Click="BtnResumeLastProject_Click" />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                    <Button x:Name="BtnBatchProcessing" Visibility="Collapsed" Click="BtnBatchProcessing_Click" />
+                    <Button x:Name="BtnCheckVlcUpdate" Visibility="Collapsed" Click="BtnCheckVlcUpdate_Click" />
+                    <Button x:Name="BtnOpenWebAiGuide" Visibility="Collapsed" Click="BtnOpenWebAiGuide_Click" />
+                    <Button x:Name="BtnExportSubtitle" Visibility="Collapsed" Click="BtnExportMenu_Click">
+                        <Button.ContextMenu>
+                            <ContextMenu x:Name="MenuExportOptions">
+                                <MenuItem Header="📄 Xuất phụ đề tiếng Việt (.srt)..." Click="MenuExportViSrt_Click" />
+                                <MenuItem Header="🌐 Xuất phụ đề song ngữ Gốc + Việt (.srt)..." Click="MenuExportBilingualSrt_Click" />
+                                <MenuItem Header="📑 Xuất phụ đề WebVTT (.vtt)..." Click="MenuExportVtt_Click" />
+                                <Separator />
+                                <MenuItem Header="🎵 Xuất toàn bộ Audio thuyết minh (.wav)..." Click="MenuExportAudioTrack_Click" />
+                                <MenuItem Header="🎬 Xuất Video thuyết minh (.mp4 qua FFmpeg)..." Click="MenuExportDubbedVideo_Click" />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                    <Button x:Name="BtnTopBarMore" Content="☰" Click="BtnTopBarMore_Click" Padding="8,5" FontSize="12" Margin="6,0,0,0" Visibility="Collapsed">
+                        <Button.ContextMenu>
+                            <ContextMenu x:Name="MenuTopBarMore">
+                                <MenuItem x:Name="MenuItemOfflineStatus" Header="🌐 Chuyển đổi Trực tuyến / Ngoại tuyến..." Click="BtnOfflineStatus_Click" />
+                                <MenuItem x:Name="MenuItemToggleTheme" Header="🌓 Đổi giao diện Sáng / Tối..." Click="BtnToggleTheme_Click" />
+                                <MenuItem x:Name="MenuItemResumeLastProject" Header="🔄 Tiếp tục công việc gần nhất..." Click="BtnResumeLastProject_Click" />
+                                <Separator />
+                                <MenuItem Header="📦 Mở gói dự án (.vdp)..." Click="MenuOpenProject_Click" />
+                                <MenuItem Header="💾 Lưu gói dự án (.vdp)..." Click="MenuSaveProject_Click" />
+                                <MenuItem Header="📋 Xử lý hàng loạt (Batch Processing)..." Click="BtnBatchProcessing_Click" />
+                                <MenuItem Header="🔍 Kiểm tra chất lượng phụ đề..." Click="BtnCheckQuality_Click" />
+                                <MenuItem Header="👥 Hồ sơ nhân vật &amp; Từ điển thuật ngữ..." Click="BtnGlossary_Click" />
+                                <Separator />
+                                <MenuItem Header="🤖 Dịch qua Claude / ChatGPT (Không cần API)..." Click="BtnOpenWebAiGuide_Click" />
+                                <MenuItem Header="📄 Xuất phụ đề tiếng Việt (.srt)..." Click="MenuExportViSrt_Click" />
+                                <MenuItem Header="🌐 Xuất phụ đề song ngữ (.srt)..." Click="MenuExportBilingualSrt_Click" />
+                                <MenuItem Header="🎵 Xuất toàn bộ Audio thuyết minh (.wav)..." Click="MenuExportAudioTrack_Click" />
+                                <MenuItem Header="🎬 Xuất Video thuyết minh (.mp4)..." Click="MenuExportDubbedVideo_Click" />
+                                <Separator />
+                                <MenuItem Header="🛡️ Xuất gói chẩn đoán an toàn (Diagnostics)..." Click="BtnExportDiagnosticBundle_Click" />
+                                <MenuItem Header="🔄 Kiểm tra bản cập nhật VLC..." Click="BtnCheckVlcUpdate_Click" />
+                                <MenuItem Header="🔄 Kiểm tra bản cập nhật ứng dụng..." Click="BtnCheckAppUpdate_Click" />
+                                <MenuItem Header="📂 Quản lý bộ nhớ Cache..." Click="BtnOpenCacheManager_Click" />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- COMPACT WORKFLOW STEPPER BAR -->
+        <Border x:Name="BorderWorkflowWizard" Grid.Row="1" Background="{DynamicResource BgMain}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1" Padding="14,5">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- 5 Slim Steps -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border x:Name="StepBorder1" Background="Transparent" CornerRadius="6" Padding="4,2" Margin="0,0,14,0" Cursor="Hand" MouseLeftButtonDown="Step1_MouseLeftButtonDown" ToolTip="Bước 1: Mở tệp video từ máy tính">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="TxtStep1Badge" Text="1" FontWeight="Bold" FontSize="10.5" Foreground="#FFFFFF" Background="{DynamicResource AccentPrimary}" Width="17" Height="17" TextAlignment="Center" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock x:Name="TxtStep1Title" Text="Mở Video" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" FontSize="11.5" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="StepBorder2" Background="Transparent" CornerRadius="6" Padding="4,2" Margin="0,0,14,0" Cursor="Hand" MouseLeftButtonDown="Step2_MouseLeftButtonDown" ToolTip="Bước 2: Mở tệp phụ đề rời (SRT, VTT, ASS)">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="TxtStep2Badge" Text="2" FontWeight="Bold" FontSize="10.5" Foreground="#FFFFFF" Background="{DynamicResource TextMuted}" Width="17" Height="17" TextAlignment="Center" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock x:Name="TxtStep2Title" Text="Phụ Đề" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="StepBorder3" Background="Transparent" CornerRadius="6" Padding="4,2" Margin="0,0,14,0" Cursor="Hand" MouseLeftButtonDown="Step3_MouseLeftButtonDown" ToolTip="Bước 3: Tự động dịch phụ đề sang tiếng Việt qua AI hoặc AI Web">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="TxtStep3Badge" Text="3" FontWeight="Bold" FontSize="10.5" Foreground="#FFFFFF" Background="{DynamicResource TextMuted}" Width="17" Height="17" TextAlignment="Center" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock x:Name="TxtStep3Title" Text="Dịch AI" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="StepBorder4" Background="Transparent" CornerRadius="6" Padding="4,2" Margin="0,0,14,0" Cursor="Hand" MouseLeftButtonDown="Step4_MouseLeftButtonDown" ToolTip="Bước 4: Tạo giọng đọc thuyết minh tiếng Việt offline bằng Piper">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="TxtStep4Badge" Text="4" FontWeight="Bold" FontSize="10.5" Foreground="#FFFFFF" Background="{DynamicResource TextMuted}" Width="17" Height="17" TextAlignment="Center" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock x:Name="TxtStep4Title" Text="Thuyết Minh" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="StepBorder5" Background="Transparent" CornerRadius="6" Padding="4,2" Margin="0,0,0,0" Cursor="Hand" MouseLeftButtonDown="Step5_MouseLeftButtonDown" ToolTip="Bước 5: Thưởng thức video khớp thuyết minh và xuất file SRT / Audio">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="TxtStep5Badge" Text="5" FontWeight="Bold" FontSize="10.5" Foreground="#FFFFFF" Background="{DynamicResource TextMuted}" Width="17" Height="17" TextAlignment="Center" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock x:Name="TxtStep5Title" Text="Xem &amp; Xuất" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Right: Subtle Progress Stats -->
+                <TextBlock x:Name="TxtWorkflowStats" Grid.Column="1" Text="Sẵn sàng: 0 câu | Đã dịch: 0 | Audio: 0" FontSize="11" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+
+        <!-- MAIN CONTENT: Split into Player and Sidebar -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="ColPlayer" Width="3*" MinWidth="260" />
+                <ColumnDefinition x:Name="ColSplitter" Width="5" />
+                <ColumnDefinition x:Name="ColSidebar" Width="2*" MinWidth="240" />
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT: Video Player Area -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Video View with Subtitle Overlay -->
+                <Grid Grid.Row="0" Background="#000000" MouseLeftButtonDown="VideoArea_MouseLeftButtonDown" MouseWheel="VideoArea_MouseWheel">
+                    <vlc:VideoView x:Name="VlcVideoView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+
+                    <!-- Placeholder when no video is loaded -->
+                    <Border x:Name="BorderPlaceholder" Background="{DynamicResource BgMain}" Visibility="Visible">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20">
+                            <TextBlock Text="📽️" FontSize="56" HorizontalAlignment="Center" Margin="0,0,0,12" />
+                            <TextBlock Text="Kéo và thả tệp video vào đây" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center" />
+                            <TextBlock Text="hoặc bấm nút 'Mở Video' ở góc trên để bắt đầu" FontSize="13" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" Margin="0,6,0,16" />
+                            <Button Content="📁 Chọn tệp video từ máy tính" HorizontalAlignment="Center" Style="{StaticResource BtnPrimary}" Click="BtnOpenVideo_Click" Padding="18,9" FontSize="13" />
+
+                            <!-- Resume Last Project Prompt -->
+                            <Border x:Name="BorderResumePrompt" Visibility="Collapsed" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource AccentPrimary}" BorderThickness="1.5" CornerRadius="8" Padding="16,12" Margin="0,18,0,0" MaxWidth="520">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <TextBlock Text="🔄 Bạn muốn tiếp tục công việc gần nhất?" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" FontSize="13" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                                    <TextBlock x:Name="TxtResumeProjectName" Text="Tệp video: ..." Foreground="{DynamicResource TextSecondary}" FontSize="11.5" HorizontalAlignment="Center" Margin="0,0,0,10" TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Button x:Name="BtnResumeLastProject" Content="▶ Tiếp Tục Dự Án Này" Click="BtnResumeLastProject_Click" Style="{StaticResource BtnPrimary}" Padding="14,6" Margin="0,0,8,0" FontSize="12" />
+                                        <Button x:Name="BtnDismissResume" Content="Bỏ qua" Click="BtnDismissResume_Click" Background="Transparent" Foreground="{DynamicResource TextSecondary}" BorderThickness="0" Padding="8,6" FontSize="12" Cursor="Hand" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Subtitle Overlay (Đè lên video) -->
+                    <Border x:Name="BorderSubtitleOverlay" VerticalAlignment="Bottom" HorizontalAlignment="Center" 
+                            Margin="20,0,20,30" Background="#CC0F172A" CornerRadius="8" Padding="18,12"
+                            Visibility="Collapsed" MaxWidth="920" IsHitTestVisible="False">
+                        <StackPanel>
+                            <!-- Phụ đề tiếng Việt (Chữ vàng cam lớn nổi bật) -->
+                            <TextBlock x:Name="TxtVietnameseSubtitle" Text="" 
+                                       FontSize="22" FontWeight="Bold" Foreground="#FDE047" 
+                                       TextAlignment="Center" TextWrapping="Wrap" />
+                            <!-- Phụ đề gốc (Chữ xám trắng viền nhẹ) -->
+                            <TextBlock x:Name="TxtOriginalSubtitle" Text="" 
+                                       FontSize="14" Foreground="#F1F5F9" Margin="0,4,0,0"
+                                       TextAlignment="Center" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Controls Bar -->
+                <Border x:Name="PlayerControlsBorder" Grid.Row="1" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0" Padding="14,9">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition x:Name="RowControls2" Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- ROW 0: Timeline Seek Bar & Time Indicator -->
+                        <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock x:Name="TxtCurrentTime" Grid.Column="0" Text="00:00:00" Foreground="{DynamicResource TextPrimary}" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <Grid Grid.Column="1" VerticalAlignment="Center">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Slider x:Name="SliderTimeline" Grid.Row="0" Minimum="0" Maximum="1000" Value="0" 
+                                        PreviewMouseDown="SliderTimeline_PreviewMouseDown" 
+                                        PreviewMouseUp="SliderTimeline_PreviewMouseUp" 
+                                        ValueChanged="SliderTimeline_ValueChanged"
+                                        VerticalAlignment="Center" Cursor="Hand"
+                                        AutomationProperties.Name="Thanh trượt thời gian video"
+                                        ToolTip="Kéo để tua nhanh hoặc nhấp vào mốc thời gian" />
+                                <Border Grid.Row="1" Background="{DynamicResource BgInput}" CornerRadius="2.5" Height="5" Margin="0,3,0,0" ClipToBounds="True">
+                                    <Canvas x:Name="CanvasTimelinePreview" Height="5" HorizontalAlignment="Stretch" SizeChanged="CanvasTimelinePreview_SizeChanged" MouseLeftButtonDown="CanvasTimelinePreview_MouseLeftButtonDown" Cursor="Hand" ToolTip="Dải trạng thái phụ đề &amp; thuyết minh trực quan (Xám = Chưa dịch, Vàng = Đã dịch, Xanh = Đã tạo TTS, Đỏ = Bị lỗi). Nhấp chuột để tua đến câu." />
+                                </Border>
+                            </Grid>
+                            <TextBlock x:Name="TxtTotalTime" Grid.Column="2" Text="00:00:00" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center" Margin="10,0,0,0" 
+                                       Cursor="Hand" ToolTip="Nhấp chuột để chuyển đổi giữa Tổng thời gian và Thời gian còn lại" MouseLeftButtonDown="TxtTotalTime_MouseLeftButtonDown" />
+                        </Grid>
+
+                        <!-- ROW 1: Streamlined Single-Row Playback & Volume Controls -->
+                        <Grid x:Name="PanelControlsRow1" Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Left: Essential Playback Navigation -->
+                            <StackPanel x:Name="PanelPlaybackNav" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="BtnPlayPause" Content="▶ Phát" Click="BtnPlayPause_Click" Margin="0,0,4,0" Style="{StaticResource BtnPrimary}" MinWidth="72" Padding="10,5" 
+                                        AutomationProperties.Name="Phát hoặc tạm dừng video (Phím Space)"
+                                        ToolTip="Phát / Tạm dừng (Space)" />
+                                <Button x:Name="BtnStop" Content="⏹" Click="BtnStop_Click" Margin="0,0,4,0" Padding="8,5" 
+                                        AutomationProperties.Name="Dừng hẳn video và quay về đầu (Phím S)"
+                                        ToolTip="Dừng hẳn và quay về đầu (S)" />
+                                <Button x:Name="BtnRewind5" Content="◀ -5s" Click="BtnRewind5_Click" Margin="0,0,4,0" Padding="7,5" FontSize="11.5"
+                                        AutomationProperties.Name="Tua lùi 5 giây (Mũi tên Trái)"
+                                        ToolTip="Tua lùi 5 giây (Mũi tên Trái)" />
+                                <Button x:Name="BtnForward5" Content="+5s ▶" Click="BtnForward5_Click" Margin="0,0,4,0" Padding="7,5" FontSize="11.5"
+                                        AutomationProperties.Name="Tua tới 5 giây (Mũi tên Phải)"
+                                        ToolTip="Tua tới 5 giây (Mũi tên Phải)" />
+                                <Button x:Name="BtnLoop" Content="🔁" Click="BtnLoop_Click" Margin="0,0,6,0" Padding="7,5" FontSize="11.5" 
+                                        AutomationProperties.Name="Chuyển chế độ lặp lại video hoặc câu phụ đề (Phím L)"
+                                        ToolTip="Chế độ lặp lại (L): Tắt / Lặp video / Lặp câu phụ đề" />
+
+                                <!-- Hidden secondary playback buttons (accessible via ⚙️ menu & shortcuts) -->
+                                <Button x:Name="BtnPrevSub" Visibility="Collapsed" Click="BtnPrevSub_Click" />
+                                <Button x:Name="BtnRewind10" Visibility="Collapsed" Click="BtnRewind10_Click" />
+                                <Button x:Name="BtnForward10" Visibility="Collapsed" Click="BtnForward10_Click" />
+                                <Button x:Name="BtnNextSub" Visibility="Collapsed" Click="BtnNextSub_Click" />
+                            </StackPanel>
+
+                            <!-- Center: Clean Inline Volume Controls -->
+                            <StackPanel x:Name="PanelVolumeControls" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                                    <Button x:Name="BtnMuteVideo" Content="🔊" Click="BtnMuteVideo_Click" Background="Transparent" BorderThickness="0" Padding="3,2" Margin="0,0,4,0" FontSize="12" 
+                                            AutomationProperties.Name="Tắt hoặc bật âm lượng video gốc (Phím M)"
+                                            ToolTip="Âm lượng video gốc (M)" />
+                                    <Slider x:Name="SliderVolume" Width="64" Minimum="0" Maximum="100" Value="80" 
+                                            ValueChanged="SliderVolume_ValueChanged" VerticalAlignment="Center" 
+                                            AutomationProperties.Name="Thanh trượt âm lượng video gốc"
+                                            ToolTip="Âm lượng video gốc (Mũi tên Lên/Xuống)" />
+                                    <TextBlock x:Name="TxtVolume" Text="80%" Foreground="{DynamicResource TextSecondary}" FontSize="11" Width="28" Margin="4,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <Border Width="1" Height="16" Background="{DynamicResource BorderColor}" Margin="0,0,10,0" VerticalAlignment="Center" />
+
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                                    <Button x:Name="BtnMuteDubbing" Content="🎙️" Click="BtnMuteDubbing_Click" Background="Transparent" BorderThickness="0" Padding="3,2" Margin="0,0,4,0" FontSize="12" 
+                                            AutomationProperties.Name="Tắt hoặc bật giọng thuyết minh tiếng Việt (Phím N)"
+                                            ToolTip="Âm lượng thuyết minh tiếng Việt (N)" />
+                                    <Slider x:Name="SliderDubbingQuick" Width="64" Minimum="0" Maximum="100" Value="100" 
+                                            ValueChanged="SliderDubbingQuick_ValueChanged" VerticalAlignment="Center" 
+                                            AutomationProperties.Name="Thanh trượt âm lượng thuyết minh tiếng Việt"
+                                            ToolTip="Âm lượng giọng thuyết minh tiếng Việt" />
+                                    <TextBlock x:Name="TxtDubbingQuick" Text="100%" Foreground="{DynamicResource AccentInfo}" FontSize="11" Width="30" Margin="4,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                </StackPanel>
+
+                                <CheckBox x:Name="ChkEnableDubbing" Content="Thuyết minh" IsChecked="True" 
+                                          Checked="ChkEnableDubbing_Changed" Unchecked="ChkEnableDubbing_Changed"
+                                          Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" FontSize="11.5" 
+                                          AutomationProperties.Name="Bật hoặc tắt thuyết minh tiếng Việt (Phím D)"
+                                          ToolTip="Bật hoặc tắt giọng thuyết minh tiếng Việt" />
+                            </StackPanel>
+
+                            <!-- Right: Speed, Subtitle Mode, Advanced Menu, Expand Sidebar, Fullscreen -->
+                            <StackPanel x:Name="PanelPlaybackOptions" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                <StackPanel x:Name="PanelSpeedControl" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,4,0">
+                                    <TextBlock x:Name="TxtSpeedLabel" Visibility="Collapsed" />
+                                    <ComboBox x:Name="CboPlaybackSpeed" Width="62" SelectionChanged="CboPlaybackSpeed_SelectionChanged" VerticalAlignment="Center" FontSize="11"
+                                              AutomationProperties.Name="Lựa chọn tốc độ phát video"
+                                              ToolTip="Tốc độ phát video (0.5x - 2.0x)">
+                                        <ComboBoxItem Content="0.5x" Tag="0.5" />
+                                        <ComboBoxItem Content="0.75x" Tag="0.75" />
+                                        <ComboBoxItem Content="1.0x" IsSelected="True" Tag="1.0" />
+                                        <ComboBoxItem Content="1.25x" Tag="1.25" />
+                                        <ComboBoxItem Content="1.5x" Tag="1.5" />
+                                        <ComboBoxItem Content="1.75x" Tag="1.75" />
+                                        <ComboBoxItem Content="2.0x" Tag="2.0" />
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <StackPanel x:Name="PanelSubModeControl" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,4,0">
+                                    <TextBlock x:Name="TxtSubModeLabel" Visibility="Collapsed" />
+                                    <ComboBox x:Name="CboSubtitleMode" Width="116" SelectionChanged="CboSubtitleMode_SelectionChanged" VerticalAlignment="Center" FontSize="11"
+                                              AutomationProperties.Name="Lựa chọn chế độ hiển thị phụ đề"
+                                              ToolTip="Chế độ phụ đề: Tiếng Việt, Gốc, Song ngữ hoặc Tắt">
+                                        <ComboBoxItem Content="🇻🇳 Tiếng Việt" IsSelected="True" Tag="VietnameseOnly" />
+                                        <ComboBoxItem Content="🔤 Phụ đề gốc" Tag="OriginalOnly" />
+                                        <ComboBoxItem Content="🌐 Song ngữ" Tag="Bilingual" />
+                                        <ComboBoxItem Content="🚫 Tắt phụ đề" Tag="Off" />
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <Button x:Name="BtnMoreControls" Content="⚙️ ▾" Click="BtnMoreControls_Click" 
+                                        Margin="0,0,4,0" Padding="8,5" FontSize="11.5" Background="{DynamicResource BgSurface}"
+                                        AutomationProperties.Name="Menu tùy chọn phát và hiển thị nâng cao"
+                                        ToolTip="Tùy chọn nâng cao (Tỷ lệ, Thu phóng, Chụp ảnh, Ghim, Tua câu...)">
+                                    <Button.ContextMenu>
+                                        <ContextMenu x:Name="MenuMoreControls">
+                                            <MenuItem Header="⚡ Tốc độ phát">
+                                                <MenuItem Header="0.5x" Tag="0.5" Click="MenuItemSpeed_Click" />
+                                                <MenuItem Header="0.75x" Tag="0.75" Click="MenuItemSpeed_Click" />
+                                                <MenuItem Header="1.0x (Chuẩn)" Tag="1.0" Click="MenuItemSpeed_Click" />
+                                                <MenuItem Header="1.25x" Tag="1.25" Click="MenuItemSpeed_Click" />
+                                                <MenuItem Header="1.5x" Tag="1.5" Click="MenuItemSpeed_Click" />
+                                                <MenuItem Header="1.75x" Tag="1.75" Click="MenuItemSpeed_Click" />
+                                                <MenuItem Header="2.0x" Tag="2.0" Click="MenuItemSpeed_Click" />
+                                            </MenuItem>
+                                            <MenuItem Header="💬 Chế độ phụ đề">
+                                                <MenuItem Header="🇻🇳 Mỗi tiếng Việt" Tag="VietnameseOnly" Click="MenuItemSubMode_Click" />
+                                                <MenuItem Header="🔤 Mỗi phụ đề gốc" Tag="OriginalOnly" Click="MenuItemSubMode_Click" />
+                                                <MenuItem Header="🌐 Song ngữ (Cả hai)" Tag="Bilingual" Click="MenuItemSubMode_Click" />
+                                                <MenuItem Header="🚫 Tắt phụ đề" Tag="Off" Click="MenuItemSubMode_Click" />
+                                            </MenuItem>
+                                            <MenuItem Header="🔁 Chế độ lặp lại">
+                                                <MenuItem Header="Tắt lặp lại" Tag="0" Click="MenuItemLoop_Click" />
+                                                <MenuItem Header="Lặp lại toàn bộ video" Tag="1" Click="MenuItemLoop_Click" />
+                                                <MenuItem Header="Lặp lại câu phụ đề hiện tại" Tag="2" Click="MenuItemLoop_Click" />
+                                            </MenuItem>
+                                            <Separator />
+                                            <MenuItem Header="📐 Tỷ lệ khung hình">
+                                                <MenuItem Header="Tự động (Mặc định)" Tag="" Click="MenuItemAspectRatio_Click" />
+                                                <MenuItem Header="16:9" Tag="16:9" Click="MenuItemAspectRatio_Click" />
+                                                <MenuItem Header="4:3" Tag="4:3" Click="MenuItemAspectRatio_Click" />
+                                                <MenuItem Header="21:9" Tag="21:9" Click="MenuItemAspectRatio_Click" />
+                                                <MenuItem Header="1:1" Tag="1:1" Click="MenuItemAspectRatio_Click" />
+                                            </MenuItem>
+                                            <MenuItem Header="🔍 Thu phóng video">
+                                                <MenuItem Header="Vừa khung hình" Tag="0" Click="MenuItemZoom_Click" />
+                                                <MenuItem Header="50%" Tag="0.5" Click="MenuItemZoom_Click" />
+                                                <MenuItem Header="75%" Tag="0.75" Click="MenuItemZoom_Click" />
+                                                <MenuItem Header="100% (Gốc)" Tag="1.0" Click="MenuItemZoom_Click" />
+                                                <MenuItem Header="125%" Tag="1.25" Click="MenuItemZoom_Click" />
+                                                <MenuItem Header="150%" Tag="1.5" Click="MenuItemZoom_Click" />
+                                                <MenuItem Header="200%" Tag="2.0" Click="MenuItemZoom_Click" />
+                                            </MenuItem>
+                                            <Separator />
+                                            <MenuItem Header="⏮ Câu phụ đề trước (Ctrl + Trái)" Click="BtnPrevSub_Click" />
+                                            <MenuItem Header="⏭ Câu phụ đề sau (Ctrl + Phải)" Click="BtnNextSub_Click" />
+                                            <MenuItem Header="⏪ Tua lùi 10 giây (Shift + Trái)" Click="BtnRewind10_Click" />
+                                            <MenuItem Header="⏩ Tua tới 10 giây (Shift + Phải)" Click="BtnForward10_Click" />
+                                            <Separator />
+                                            <MenuItem Header="📸 Chụp ảnh màn hình (P)" Click="BtnSnapshot_Click" />
+                                            <MenuItem Header="📌 Ghim cửa sổ trên cùng (T)" Click="BtnAlwaysOnTop_Click" />
+                                            <MenuItem Header="💾 Xuất phụ đề tiếng Việt (SRT)..." Click="BtnExportSubtitle_Click" />
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                </Button>
+
+                                <Button x:Name="BtnToggleSidebar" Content="📑" Click="BtnToggleSidebar_Click" Margin="0,0,4,0" Padding="8,5" FontSize="11.5" 
+                                        AutomationProperties.Name="Ẩn hoặc hiện bảng phụ đề và cài đặt (Phím B)"
+                                        ToolTip="Mở rộng khung video / Ẩn hiện bảng phụ đề (B)" />
+                                <Button x:Name="BtnFullScreen" Content="⛶" Click="BtnFullScreen_Click" Padding="8,5" FontSize="11.5" 
+                                        AutomationProperties.Name="Chế độ toàn màn hình (Phím F11 hoặc nhấp đúp video)"
+                                        ToolTip="Toàn màn hình (F11 / Double-click)" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- ROW 2: Hidden container preserving secondary display controls -->
+                        <Grid x:Name="PanelControlsRow2" Grid.Row="2" Visibility="Collapsed">
+                            <StackPanel x:Name="PanelDisplayTools">
+                                <ComboBox x:Name="CboAspectRatio" SelectionChanged="CboAspectRatio_SelectionChanged">
+                                    <ComboBoxItem Content="Tự động" IsSelected="True" Tag="" />
+                                    <ComboBoxItem Content="16:9" Tag="16:9" />
+                                    <ComboBoxItem Content="4:3" Tag="4:3" />
+                                    <ComboBoxItem Content="21:9" Tag="21:9" />
+                                    <ComboBoxItem Content="1:1" Tag="1:1" />
+                                </ComboBox>
+                                <Button x:Name="BtnZoomOut" Click="BtnZoomOut_Click" />
+                                <ComboBox x:Name="CboZoom" SelectionChanged="CboZoom_SelectionChanged">
+                                    <ComboBoxItem Content="Vừa khung" IsSelected="True" Tag="0" />
+                                    <ComboBoxItem Content="50%" Tag="0.5" />
+                                    <ComboBoxItem Content="75%" Tag="0.75" />
+                                    <ComboBoxItem Content="100% (Gốc)" Tag="1.0" />
+                                    <ComboBoxItem Content="125%" Tag="1.25" />
+                                    <ComboBoxItem Content="150%" Tag="1.5" />
+                                    <ComboBoxItem Content="200%" Tag="2.0" />
+                                </ComboBox>
+                                <Button x:Name="BtnZoomIn" Click="BtnZoomIn_Click" />
+                                <Button x:Name="BtnZoomReset" Click="BtnZoomReset_Click" />
+                                <Button x:Name="BtnSnapshot" Click="BtnSnapshot_Click" />
+                                <Button x:Name="BtnAlwaysOnTop" Click="BtnAlwaysOnTop_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- SPLITTER -->
+            <GridSplitter x:Name="MainSplitter" Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Background="{DynamicResource BorderColor}" Cursor="SizeWE" />
+
+            <!-- RIGHT: Sidebar TabControl -->
+            <Border x:Name="SidebarBorder" Grid.Column="2" Background="{DynamicResource BgCard}" Padding="12,8,12,10">
+                <TabControl x:Name="MainTabs">
+                    <!-- TAB 1: Danh sách phụ đề & Dịch thuật -->
+                    <TabItem Header="💬 Phụ Đề">
+                        <Grid Margin="0,10,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <!-- Compact Automatic Background Dubbing Card -->
+                            <Border Grid.Row="0" Background="{DynamicResource BgSurface}" CornerRadius="8" Padding="12,10" Margin="0,0,0,10" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,7">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="⚡ Dịch &amp; Thuyết minh tự động" FontWeight="SemiBold" Foreground="{DynamicResource AccentInfo}" FontSize="12" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                            <Button x:Name="BtnRetryFailed" Content="⚠️ Thử lại lỗi" Click="BtnRetryFailed_Click" 
+                                                    Background="{DynamicResource AccentDanger}" Foreground="#FFFFFF" Padding="7,3" FontSize="11" Margin="0,0,4,0" 
+                                                    AutomationProperties.Name="Thử lại tạo thuyết minh cho các câu bị lỗi"
+                                                    ToolTip="Tạo lại thuyết minh cho các câu bị lỗi" Visibility="Collapsed" />
+                                            <Button x:Name="BtnToggleBackgroundWorker" Content="⏸ Tạm dừng" Click="BtnToggleBackgroundWorker_Click" 
+                                                    Background="{DynamicResource BgPanel}" Padding="8,3" FontSize="11" Margin="0,0,4,0" 
+                                                    AutomationProperties.Name="Tạm dừng hoặc tiếp tục tiến trình tự động dịch và thuyết minh ngầm"
+                                                    ToolTip="Tạm dừng hoặc tiếp tục tiến trình tự động dịch &amp; TTS ngầm" />
+                                            <Button x:Name="BtnRestartDubbing" Content="🔄 Làm mới" Click="BtnRestartDubbing_Click" 
+                                                    Background="{DynamicResource BgPanel}" Padding="8,3" FontSize="11" 
+                                                    AutomationProperties.Name="Làm mới toàn bộ tiến trình dịch và thuyết minh của video"
+                                                    ToolTip="Xóa cache và tự động dịch, tạo thuyết minh lại từ đầu" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <ProgressBar x:Name="ProgressBackgroundWorker" Height="5" Minimum="0" Maximum="100" Value="0" Foreground="{DynamicResource AccentInfo}" Background="{DynamicResource BgInput}" Margin="0,0,0,6" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="TxtBackgroundWorkerStatus" Grid.Column="0" Text="Sẵn sàng xử lý khi có phụ đề..." Foreground="{DynamicResource TextSecondary}" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock x:Name="TxtBackgroundWorkerStats" Text="0/0 câu" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center" Margin="8,0,8,0" />
+                                            <Button x:Name="BtnOpenWebAiGuideTab" Content="✨ AI Web →" 
+                                                    Click="BtnOpenWebAiGuide_Click" Background="Transparent" Foreground="#A78BFA" BorderThickness="0" 
+                                                    Padding="2,0" Cursor="Hand" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                    AutomationProperties.Name="Mở hướng dẫn dịch miễn phí bằng Claude hoặc ChatGPT"
+                                                    ToolTip="Dịch miễn phí 1 lần bằng Claude.ai / ChatGPT không cần API Key" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Subtitles Toolbar & Tools -->
+                            <Grid Grid.Row="1">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <!-- Streamlined Toolbar Actions & Filter -->
+                                <Grid Grid.Row="0" Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="BtnFindReplace" Content="🔍 Tìm &amp; Thay" Click="BtnFindReplace_Click" Margin="0,0,6,0" Padding="8,4" FontSize="11.5"
+                                                AutomationProperties.Name="Tìm kiếm và thay thế phụ đề (Ctrl+F)"
+                                                ToolTip="Tìm kiếm và thay thế nội dung phụ đề (Ctrl+F)" />
+                                        <Button x:Name="BtnSubtitleTools" Content="🛠 Công cụ ▾" Click="BtnSubtitleTools_Click" Margin="0,0,6,0" Padding="8,4" FontSize="11.5"
+                                                AutomationProperties.Name="Công cụ biên tập và kiểm tra phụ đề"
+                                                ToolTip="Hoàn tác, Làm lại, Delay/Tốc độ, Gộp/Tách câu, Soát lỗi, Nhân vật...">
+                                            <Button.ContextMenu>
+                                                <ContextMenu x:Name="MenuSubtitleTools">
+                                                    <MenuItem x:Name="MenuSubUndo" Header="↩ Hoàn tác (Ctrl+Z)" Click="BtnUndo_Click" IsEnabled="False" />
+                                                    <MenuItem x:Name="MenuSubRedo" Header="↪ Làm lại (Ctrl+Y)" Click="BtnRedo_Click" IsEnabled="False" />
+                                                    <Separator />
+                                                    <MenuItem Header="⏱ Chỉnh Delay / Tốc độ..." Click="BtnShiftDelay_Click" />
+                                                    <MenuItem Header="🔗 Gộp các câu đang chọn (Ctrl+M)" Click="BtnMergeItems_Click" />
+                                                    <MenuItem Header="✂ Tách câu đang chọn làm 2 (Ctrl+D)" Click="BtnSplitItem_Click" />
+                                                    <Separator />
+                                                    <MenuItem Header="🔍 Soát lỗi chất lượng phụ đề..." Click="BtnCheckQuality_Click" />
+                                                    <MenuItem Header="👥 Hồ sơ nhân vật &amp; Xưng hô..." Click="BtnGlossary_Click" />
+                                                </ContextMenu>
+                                            </Button.ContextMenu>
+                                        </Button>
+
+                                        <!-- Hidden proxies to preserve code-behind references -->
+                                        <Button x:Name="BtnUndo" Visibility="Collapsed" Click="BtnUndo_Click" />
+                                        <Button x:Name="BtnRedo" Visibility="Collapsed" Click="BtnRedo_Click" />
+                                        <Button x:Name="BtnShiftDelay" Visibility="Collapsed" Click="BtnShiftDelay_Click" />
+                                        <Button x:Name="BtnMergeItems" Visibility="Collapsed" Click="BtnMergeItems_Click" />
+                                        <Button x:Name="BtnSplitItem" Visibility="Collapsed" Click="BtnSplitItem_Click" />
+                                        <Button x:Name="BtnCheckQuality" Visibility="Collapsed" Click="BtnCheckQuality_Click" />
+                                        <Button x:Name="BtnGlossary" Visibility="Collapsed" Click="BtnGlossary_Click" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Lọc:" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                        <ComboBox x:Name="CboSubFilter" Width="115" SelectionChanged="CboSubFilter_SelectionChanged" FontSize="11" VerticalAlignment="Center">
+                                            <ComboBoxItem Content="Tất cả câu" IsSelected="True" />
+                                            <ComboBoxItem Content="Chưa dịch" />
+                                            <ComboBoxItem Content="Cảnh báo / Lỗi" />
+                                            <ComboBoxItem Content="Chưa có audio" />
+                                        </ComboBox>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Collapsible Find & Replace Panel -->
+                                <Border Grid.Row="1" x:Name="PanelFindReplace" Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource AccentInfo}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,6" Visibility="Collapsed">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <!-- Row 0: Find -->
+                                        <Grid Grid.Row="0" Margin="0,0,0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Tìm:" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" Width="30" />
+                                            <TextBox x:Name="TxtFind" Grid.Column="1" FontSize="11" Margin="0,0,4,0" KeyDown="TxtFind_KeyDown" />
+                                            <Button x:Name="BtnFindPrev" Grid.Column="2" Content="◀ Trước" Click="BtnFindPrev_Click" FontSize="11" Padding="6,2" Margin="0,0,3,0" />
+                                            <Button x:Name="BtnFindNext" Grid.Column="3" Content="Sau ▶" Click="BtnFindNext_Click" FontSize="11" Padding="6,2" Margin="0,0,3,0" />
+                                            <Button x:Name="BtnCloseFindReplace" Grid.Column="4" Content="✕" Click="BtnCloseFindReplace_Click" Background="Transparent" BorderThickness="0" Foreground="#94A3B8" Padding="4,2" FontSize="11" />
+                                        </Grid>
+                                        <!-- Row 1: Replace -->
+                                        <Grid Grid.Row="1" Margin="0,0,0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Thay:" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" Width="30" />
+                                            <TextBox x:Name="TxtReplace" Grid.Column="1" FontSize="11" Margin="0,0,4,0" />
+                                            <Button x:Name="BtnReplaceNext" Grid.Column="2" Content="Thay thế" Click="BtnReplaceNext_Click" FontSize="11" Padding="6,2" Margin="0,0,3,0" />
+                                            <Button x:Name="BtnReplaceAll" Grid.Column="3" Content="Thay tất cả" Click="BtnReplaceAll_Click" FontSize="11" Padding="6,2" />
+                                        </Grid>
+                                        <!-- Row 2: Options & Results count -->
+                                        <Grid Grid.Row="2">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <CheckBox x:Name="ChkFindMatchCase" Content="Khớp hoa/thường" Foreground="{DynamicResource TextSecondary}" FontSize="10.5" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                                <CheckBox x:Name="ChkFindOriginal" Content="Tìm trong câu gốc" Foreground="{DynamicResource TextSecondary}" FontSize="10.5" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <TextBlock x:Name="TxtFindStatus" Grid.Column="1" Text="" Foreground="#38BDF8" FontSize="10.5" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Subtitles DataGrid -->
+                                <DataGrid Grid.Row="2" x:Name="DgSubtitles" AutoGenerateColumns="False" 
+                                          CanUserAddRows="False" CanUserDeleteRows="False"
+                                          Background="{DynamicResource BgMain}" Foreground="{DynamicResource TextPrimary}" 
+                                          RowBackground="{DynamicResource BgCard}" AlternatingRowBackground="{DynamicResource BgRowAlt}"
+                                          BorderBrush="{DynamicResource BorderColor}" BorderThickness="1"
+                                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource BorderColor}"
+                                          HeadersVisibility="Column" SelectionMode="Extended"
+                                          BeginningEdit="DgSubtitles_BeginningEdit"
+                                          CellEditEnding="DgSubtitles_CellEditEnding"
+                                          MouseDoubleClick="DgSubtitles_MouseDoubleClick"
+                                          AutomationProperties.Name="Danh sách câu phụ đề và trạng thái thuyết minh">
+                                    <DataGrid.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="▶ Nghe thử âm thanh câu này" Click="MenuPlaySingleAudio_Click" />
+                                            <MenuItem Header="🔄 Tạo / Thử lại thuyết minh câu này" Click="MenuRetrySingleAudio_Click" />
+                                            <MenuItem Header="⚠️ Thử lại tất cả các câu bị lỗi" Click="MenuRetryAllFailed_Click" />
+                                            <Separator />
+                                            <MenuItem Header="🌐 Dịch lại câu này (AI)" Click="MenuReTranslateSingle_Click" />
+                                            <MenuItem Header="🌐 Dịch lại các câu được chọn (AI)" Click="MenuReTranslateSelected_Click" />
+                                            <Separator />
+                                            <MenuItem Header="🔗 Gộp các câu đang chọn (Ctrl+M)" Click="MenuMergeSelected_Click" />
+                                            <MenuItem Header="✂ Tách câu đang chọn làm đôi (Ctrl+D)" Click="MenuSplitSelected_Click" />
+                                            <Separator />
+                                            <MenuItem Header="🗑 Xóa âm thanh câu này" Click="MenuClearSingleAudio_Click" />
+                                        </ContextMenu>
+                                    </DataGrid.ContextMenu>
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="#" Binding="{Binding Index}" Width="35" IsReadOnly="True" />
+                                        <DataGridTextColumn Header="Bắt đầu" Binding="{Binding StartTime, StringFormat=hh\\:mm\\:ss\\.fff}" Width="75" />
+                                        <DataGridTextColumn Header="Kết thúc" Binding="{Binding EndTime, StringFormat=hh\\:mm\\:ss\\.fff}" Width="75" />
+                                        <DataGridTextColumn Header="Câu gốc" Binding="{Binding OriginalText}" Width="*" />
+                                        <DataGridTextColumn Header="Bản dịch tiếng Việt" Binding="{Binding TranslatedText}" Width="1.5*" />
+                                        <DataGridTextColumn Header="Thời lượng" Binding="{Binding FormattedAudioDuration}" Width="85" IsReadOnly="True" />
+                                        <DataGridTextColumn Header="Cảnh báo / Tốc độ" Binding="{Binding ValidationWarning}" Width="110" IsReadOnly="True" />
+                                        <DataGridTextColumn Header="Thuyết minh" Binding="{Binding AudioStatus, Converter={StaticResource AudioStatusConverter}}" Width="80" IsReadOnly="True" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </Grid>
+                    </TabItem>
+
+                    <!-- TAB 2: Cài Đặt API AI -->
+                    <TabItem Header="⚙️ Cài Đặt AI">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,10,0,0" Padding="0,0,4,0">
+                            <StackPanel>
+                                <!-- Quick Help Links Header -->
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Kết nối AI" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" FontSize="14" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="BtnOpenApiKeyGuide" Content="🔑 Lấy Key" Click="BtnOpenApiKeyGuide_Click" Padding="9,4" FontSize="11.5" Margin="0,0,6,0"
+                                                AutomationProperties.Name="Mở hướng dẫn lấy API Key nhanh"
+                                                ToolTip="Xem hướng dẫn lấy API Key miễn phí (Gemini, Groq, OpenRouter)" />
+                                        <Button Content="✨ AI Web" Click="BtnOpenWebAiGuide_Click" Background="#7C3AED" Foreground="#FFFFFF" BorderThickness="0" Padding="9,4" FontSize="11.5"
+                                                AutomationProperties.Name="Mở hướng dẫn dịch phụ đề miễn phí qua Claude hoặc ChatGPT"
+                                                ToolTip="Dịch miễn phí qua Claude.ai / ChatGPT không cần API Key" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Card 1: Essential AI Connection -->
+                                <Border Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Nhà cung cấp nhanh" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" Margin="0,0,0,4" />
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <ComboBox x:Name="CboPresetProvider" Grid.Column="0" Margin="0,0,6,0" SelectionChanged="CboPresetProvider_SelectionChanged"
+                                                      AutomationProperties.Name="Chọn cấu hình mẫu nhà cung cấp AI"
+                                                      ToolTip="Chọn cấu hình mẫu cho Google Gemini, Groq, OpenRouter, Ollama hoặc OpenAI">
+                                                <ComboBoxItem Content="-- Chọn nhà cung cấp mẫu --" IsSelected="True" Tag="" />
+                                                <ComboBoxItem Content="🌟 Google Gemini API (Miễn phí, chuẩn tiếng Việt)" Tag="gemini" />
+                                                <ComboBoxItem Content="🚀 GroqCloud (Miễn phí, tốc độ siêu tốc)" Tag="groq" />
+                                                <ComboBoxItem Content="🌐 OpenRouter (Nhiều model AI miễn phí)" Tag="openrouter" />
+                                                <ComboBoxItem Content="💻 Ollama Local (Offline - localhost:11434)" Tag="ollama" />
+                                                <ComboBoxItem Content="⚡ OpenAI Official (gpt-4o-mini)" Tag="openai" />
+                                                <ComboBoxItem Content="🛠️ Endpoint nội bộ / Custom" Tag="custom" />
+                                            </ComboBox>
+                                            <Button x:Name="BtnQuickOpenKeyUrl" Grid.Column="1" Content="🌐" Click="BtnQuickOpenKeyUrl_Click" Padding="9,5"
+                                                    AutomationProperties.Name="Mở trang web tạo API Key của nhà cung cấp này"
+                                                    ToolTip="Mở trang tạo API Key của nhà cung cấp này" />
+                                        </Grid>
+
+                                        <TextBlock Text="Base URL" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" Margin="0,0,0,4" />
+                                        <TextBox x:Name="TxtApiBaseUrl" Text="https://api.openai.com/v1" Margin="0,0,0,10" 
+                                                 AutomationProperties.Name="Địa chỉ Base URL dịch vụ AI"
+                                                 ToolTip="Đường dẫn API tương thích OpenAI" />
+
+                                        <TextBlock Text="API Key (Mã hóa DPAPI trên máy)" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" Margin="0,0,0,4" />
+                                        <Grid Margin="0,0,0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <PasswordBox x:Name="PbApiKey" Grid.Column="0" Margin="0,0,6,0" 
+                                                         AutomationProperties.Name="Ô nhập mã bảo mật API Key"
+                                                         ToolTip="Nhập API Key được bảo vệ an toàn bằng Windows DPAPI" />
+                                            <TextBox x:Name="TxtApiKeyPlain" Grid.Column="0" Margin="0,0,6,0" Visibility="Collapsed" 
+                                                     AutomationProperties.Name="Ô hiển thị mã bảo mật API Key dạng văn bản" />
+                                            <Button x:Name="BtnToggleShowApiKey" Grid.Column="1" Content="👁️" Click="BtnToggleShowApiKey_Click" Padding="9,5" 
+                                                    AutomationProperties.Name="Hiện hoặc ẩn mã bảo mật API Key"
+                                                    ToolTip="Hiện hoặc ẩn mã API Key" />
+                                        </Grid>
+                                        <TextBlock x:Name="TxtKeyFormatHint" Text="💡 Gemini (AIzaSy...), Groq (gsk_...), OpenRouter (sk-or-v1-...)" 
+                                                   Foreground="{DynamicResource TextMuted}" FontSize="10.5" TextTrimming="CharacterEllipsis" Margin="0,0,0,10" />
+
+                                        <TextBlock Text="Model AI" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" Margin="0,0,0,4" />
+                                        <Grid Margin="0,0,0,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <ComboBox x:Name="CboModels" Grid.Column="0" IsEditable="True" Text="gemini-3.8-flash" Margin="0,0,6,0"
+                                                      AutomationProperties.Name="Chọn hoặc nhập tên mô hình AI Model ID"
+                                                      ToolTip="Chọn model AI hoặc gõ tên model tùy chỉnh">
+                                                <ComboBoxItem Content="gemini-3.8-flash" IsSelected="True" />
+                                                <ComboBoxItem Content="gemini-2.5-flash" />
+                                                <ComboBoxItem Content="gemini-2.0-flash" />
+                                                <ComboBoxItem Content="gemini-1.5-flash" />
+                                                <ComboBoxItem Content="llama-3.3-70b-versatile" />
+                                                <ComboBoxItem Content="llama-3.1-8b-instant" />
+                                                <ComboBoxItem Content="gpt-4o-mini" />
+                                                <ComboBoxItem Content="gpt-4o" />
+                                                <ComboBoxItem Content="google/gemini-flash-1.5" />
+                                                <ComboBoxItem Content="@cf/meta/llama-3.1-8b-instruct" />
+                                            </ComboBox>
+                                            <Button x:Name="BtnScanModels" Grid.Column="1" Content="🔄 Tải" Click="BtnScanModels_Click" Padding="10,5" FontSize="12"
+                                                    AutomationProperties.Name="Tải danh sách mô hình từ máy chủ AI"
+                                                    ToolTip="Kết nối tới API để lấy danh sách các model khả dụng" />
+                                        </Grid>
+
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Button x:Name="BtnTestApi" Grid.Column="0" Content="🔌 Kiểm Tra" Click="BtnTestApi_Click" Margin="0,0,6,0" Padding="10,7" FontSize="12"
+                                                    AutomationProperties.Name="Kiểm tra kết nối tới dịch vụ API AI"
+                                                    ToolTip="Gửi yêu cầu thử nghiệm tới API để kiểm tra Base URL và API Key" />
+                                            <Button x:Name="BtnSaveSettings" Grid.Column="1" Content="💾 Lưu Cài Đặt" Click="BtnSaveSettings_Click" Style="{StaticResource BtnSuccess}" Padding="10,7" FontSize="12"
+                                                    AutomationProperties.Name="Lưu các thiết lập API và phụ đề"
+                                                    ToolTip="Lưu toàn bộ cài đặt an toàn vào hệ thống" />
+                                        </Grid>
+                                        <TextBlock x:Name="TxtApiTestResult" Text="" TextWrapping="Wrap" Margin="0,8,0,0" FontSize="11.5" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Expander 1: Translation Style, Glossary & Batch -->
+                                <Expander Header="🎛️ Ngôn ngữ, Prompt &amp; Thuật ngữ (Glossary)" IsExpanded="False" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Ngôn ngữ gốc của video" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" Margin="0,0,0,4" />
+                                        <ComboBox x:Name="CboSourceLanguage" Margin="0,0,0,10"
+                                                  AutomationProperties.Name="Chọn ngôn ngữ gốc của video"
+                                                  ToolTip="Chọn ngôn ngữ gốc để bản dịch tiếng Việt đạt độ chính xác cao nhất">
+                                            <ComboBoxItem Content="Tự động nhận diện (Auto)" IsSelected="True" />
+                                            <ComboBoxItem Content="Tiếng Anh (English)" />
+                                            <ComboBoxItem Content="Tiếng Trung (Chinese)" />
+                                            <ComboBoxItem Content="Tiếng Nhật (Japanese)" />
+                                            <ComboBoxItem Content="Tiếng Hàn (Korean)" />
+                                            <ComboBoxItem Content="Tiếng Pháp (French)" />
+                                            <ComboBoxItem Content="Tiếng Nga (Russian)" />
+                                        </ComboBox>
+
+                                        <TextBlock Text="Phong cách dịch (Prompt Template)" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" Margin="0,0,0,4" />
+                                        <ComboBox x:Name="CboPromptTemplate" Margin="0,0,0,6" SelectionChanged="CboPromptTemplate_SelectionChanged"
+                                                  AutomationProperties.Name="Chọn mẫu chỉ thị prompt cho AI">
+                                            <ComboBoxItem Content="🎬 Phim điện ảnh / Đời sống" IsSelected="True" Tag="movie" />
+                                            <ComboBoxItem Content="⚡ Ngắn gọn, súc tích" Tag="concise" />
+                                            <ComboBoxItem Content="🎙️ Thuyết minh biểu cảm" Tag="expressive" />
+                                            <ComboBoxItem Content="📚 Tài liệu, Học thuật" Tag="documentary" />
+                                            <ComboBoxItem Content="✏️ Tùy chỉnh cá nhân..." Tag="custom" />
+                                        </ComboBox>
+                                        <TextBox x:Name="TxtCustomPromptTemplate" Height="64" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" 
+                                                 Margin="0,0,0,10" Visibility="Collapsed" FontSize="11.5"
+                                                 ToolTip="Nhập prompt tùy chỉnh cho AI" />
+
+                                        <TextBlock Text="Bảng thuật ngữ nhanh (Từ gốc -> Bản dịch)" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" Margin="0,0,0,4" />
+                                        <TextBox x:Name="TxtGlossary" Height="56" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" 
+                                                 Margin="0,0,0,6" FontSize="11.5"
+                                                 ToolTip="Mỗi dòng một cặp: Từ gốc -> Bản dịch. Ví dụ: Tony -> Tô-ni" />
+
+                                        <CheckBox x:Name="ChkPreserveProperNouns" Content="Giữ nguyên tên riêng / thương hiệu nước ngoài" 
+                                                  Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,10" FontSize="11.5" />
+
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="32" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="Số câu mỗi lô:" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                            <Slider x:Name="SliderBatchSize" Grid.Column="1" Minimum="5" Maximum="30" Value="15" 
+                                                    TickFrequency="5" IsSnapToTickEnabled="True" VerticalAlignment="Center" 
+                                                    ValueChanged="SliderBatchSize_ValueChanged" 
+                                                    AutomationProperties.Name="Thanh trượt điều chỉnh số câu dịch mỗi lô" />
+                                            <TextBlock x:Name="TxtBatchSize" Grid.Column="2" Text="15" Foreground="{DynamicResource TextPrimary}" 
+                                                       HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" />
+                                        </Grid>
+
+                                        <Border Background="{DynamicResource BgCard}" CornerRadius="6" Padding="10,8" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock x:Name="TxtTokenCostEstimate" Grid.Column="0" Text="Chưa ước tính chi phí" Foreground="{DynamicResource AccentInfo}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,6,0" />
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                                    <Button x:Name="BtnEstimateCost" Content="💰 Tính" Click="BtnEstimateCost_Click" Margin="0,0,4,0" Padding="8,4" FontSize="11" ToolTip="Ước tính token và chi phí USD" />
+                                                    <Button x:Name="BtnDryRunPrompt" Content="👁️ Prompt" Click="BtnDryRunPrompt_Click" Padding="8,4" FontSize="11" Style="{StaticResource BtnPrimary}" ToolTip="Xem trước Prompt gửi tới AI" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                </Expander>
+
+                                <!-- Expander 2: Theme, Offline & Diagnostics -->
+                                <Expander Header="🛡️ Giao diện, Ngoại tuyến &amp; Hệ thống" IsExpanded="False" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="Chủ đề giao diện:" Foreground="{DynamicResource TextPrimary}" FontSize="12" VerticalAlignment="Center" />
+                                            <ComboBox x:Name="CboThemeSelector" Grid.Column="1" Width="160" VerticalAlignment="Center" SelectionChanged="CboThemeSelector_SelectionChanged"
+                                                      AutomationProperties.Name="Chọn chủ đề giao diện Sáng hoặc Tối">
+                                                <ComboBoxItem Content="🌙 Giao diện Tối" Tag="Dark" IsSelected="True" />
+                                                <ComboBoxItem Content="☀️ Giao diện Sáng" Tag="Light" />
+                                            </ComboBox>
+                                        </Grid>
+
+                                        <CheckBox x:Name="ChkForceOfflineMode" Content="Chế độ ngoại tuyến (Chỉ dùng tính năng Offline / Ollama)" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" Margin="0,0,0,8" 
+                                                  Checked="ChkForceOfflineMode_Changed" Unchecked="ChkForceOfflineMode_Changed" />
+                                        <CheckBox x:Name="ChkLogSubtitleContent" Content="Cho phép ghi nội dung phụ đề vào log chẩn đoán" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" Margin="0,0,0,10" />
+
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Button x:Name="BtnExportDiagnostics" Grid.Column="0" Content="📦 Xuất Log (.zip)" Click="BtnExportDiagnosticBundle_Click" Margin="0,0,4,0" Padding="8,5" FontSize="11.5"
+                                                    ToolTip="Xuất gói chẩn đoán an toàn (đã che API Key)" />
+                                            <Button x:Name="BtnCheckAppUpdate" Grid.Column="1" Content="🔄 Cập Nhật App" Click="BtnCheckAppUpdate_Click" Margin="4,0,0,0" Padding="8,5" FontSize="11.5"
+                                                    ToolTip="Kiểm tra bản cập nhật ứng dụng" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Expander>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <!-- TAB 3: Thuyết Minh & Bộ Nhớ Đệm -->
+                    <TabItem Header="🎙️ Thuyết Minh">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,10,0,0" Padding="0,0,4,0">
+                            <StackPanel>
+                                <TextBlock Text="Giọng đọc Piper TTS (Offline)" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,10" FontSize="14" />
+
+                                <!-- Card 1: Essential Voice & Volume -->
+                                <Border Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Giọng đọc" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" Margin="0,0,0,4" />
+                                        <ComboBox x:Name="CboVoices" Margin="0,0,0,10"
+                                                  AutomationProperties.Name="Chọn giọng đọc thuyết minh Piper"
+                                                  ToolTip="Chọn mô hình giọng đọc tiếng Việt của Piper TTS">
+                                            <ComboBoxItem Content="vi_VN-vais1000-medium (Chuẩn - CC BY 4.0)" IsSelected="True" />
+                                            <ComboBoxItem Content="vi_VN-vivos-x_low (Tham khảo)" />
+                                        </ComboBox>
+
+                                        <TextBlock Text="Nghe thử giọng" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" Margin="0,0,0,4" />
+                                        <Grid Margin="0,0,0,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox x:Name="TxtVoiceSampleText" Grid.Column="0" Text="Xin chào, đây là giọng đọc thuyết minh của Trình Phát Late." Margin="0,0,6,0" 
+                                                     AutomationProperties.Name="Đoạn văn bản đọc thử giọng"
+                                                     ToolTip="Nhập câu văn bản bạn muốn nghe thử giọng đọc" />
+                                            <Button x:Name="BtnTestVoiceSample" Grid.Column="1" Content="🔊 Thử" Click="BtnTestVoiceSample_Click" Padding="10,5" FontSize="12"
+                                                    AutomationProperties.Name="Nghe thử giọng đọc Piper đã chọn"
+                                                    ToolTip="Tạo và phát thử âm thanh đoạn văn bản mẫu" />
+                                        </Grid>
+
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="90" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="42" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="Tốc độ đọc:" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center" />
+                                            <Slider x:Name="SliderSpeechRate" Grid.Column="1" Minimum="0.8" Maximum="1.5" Value="1.0" 
+                                                    TickFrequency="0.1" VerticalAlignment="Center" ValueChanged="SliderSpeechRate_ValueChanged" 
+                                                    AutomationProperties.Name="Thanh trượt điều chỉnh tốc độ đọc cơ sở" />
+                                            <TextBlock x:Name="TxtSpeechRate" Grid.Column="2" Text="1.0x" Foreground="{DynamicResource TextPrimary}" 
+                                                       HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" />
+                                        </Grid>
+
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="90" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="42" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="Âm lượng:" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center" />
+                                            <Slider x:Name="SliderDubbingVolume" Grid.Column="1" Minimum="0" Maximum="100" Value="100" 
+                                                    VerticalAlignment="Center" ValueChanged="SliderDubbingVolume_ValueChanged" 
+                                                    AutomationProperties.Name="Thanh trượt điều chỉnh âm lượng thuyết minh trong cài đặt" />
+                                            <TextBlock x:Name="TxtDubbingVolume" Grid.Column="2" Text="100%" Foreground="{DynamicResource TextPrimary}" 
+                                                       HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Expander 1: Audio & Subtitle Fine-Tuning -->
+                                <Expander Header="🎚️ Tinh chỉnh âm thanh &amp; Phụ đề" IsExpanded="False" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <CheckBox x:Name="ChkAutoFitSpeechRate" Content="⚡ Tự động khớp tốc độ đọc với phụ đề" 
+                                                  IsChecked="True" Checked="ChkAutoFitSpeechRate_Changed" Unchecked="ChkAutoFitSpeechRate_Changed"
+                                                  Foreground="{DynamicResource TextPrimary}" FontWeight="SemiBold" FontSize="11.5" Margin="0,0,0,6" 
+                                                  ToolTip="Tự động điều chỉnh nhẹ tốc độ đọc để khớp vừa vặn với thời lượng câu phụ đề" />
+                                        <Grid x:Name="PanelMaxAutoSpeed" Margin="20,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="42" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="Tăng tối đa:" Foreground="{DynamicResource TextSecondary}" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <Slider x:Name="SliderMaxAutoSpeed" Grid.Column="1" Minimum="1.05" Maximum="1.35" Value="1.25" 
+                                                    TickFrequency="0.05" IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="SliderMaxAutoSpeed_ValueChanged" 
+                                                    ToolTip="Giới hạn tốc độ tăng tối đa để giọng đọc tự nhiên (khuyên dùng 1.15x - 1.25x)" />
+                                            <TextBlock x:Name="TxtMaxAutoSpeed" Grid.Column="2" Text="1.25x" Foreground="{DynamicResource TextPrimary}" 
+                                                       HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" />
+                                        </Grid>
+
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="95" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="42" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="Cao độ (Pitch):" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center" />
+                                            <Slider x:Name="SliderPitch" Grid.Column="1" Minimum="0.8" Maximum="1.2" Value="1.0" 
+                                                    TickFrequency="0.05" IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="SliderPitch_ValueChanged" 
+                                                    ToolTip="Điều chỉnh cao độ giọng đọc (0.8x - 1.2x, chuẩn: 1.0x)" />
+                                            <TextBlock x:Name="TxtPitch" Grid.Column="2" Text="1.00x" Foreground="{DynamicResource TextPrimary}" 
+                                                       HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11.5" FontWeight="SemiBold" />
+                                        </Grid>
+
+                                        <CheckBox x:Name="ChkAutoSplitLongSentences" Content="Tự động ngắt câu quá dài (&gt;120 ký tự)" 
+                                                  IsChecked="True" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,10" FontSize="11.5" 
+                                                  ToolTip="Tự động chia nhỏ câu văn quá dài để giọng đọc Piper mượt mà, không bị hụt hơi" />
+
+                                        <CheckBox x:Name="ChkEnableDucking" Content="Giảm âm video gốc khi thuyết minh (Ducking)" 
+                                                  IsChecked="False" Checked="ChkEnableDucking_Changed" Unchecked="ChkEnableDucking_Changed"
+                                                  Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,6" FontSize="11.5" />
+                                        <Grid x:Name="PanelDuckingSlider" Margin="20,0,0,10" Visibility="Collapsed">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="42" />
+                                            </Grid.ColumnDefinitions>
+                                            <Slider x:Name="SliderDucking" Grid.Column="0" Minimum="0" Maximum="50" Value="20" 
+                                                    VerticalAlignment="Center" ValueChanged="SliderDucking_ValueChanged" />
+                                            <TextBlock x:Name="TxtDucking" Grid.Column="1" Text="20%" Foreground="{DynamicResource TextPrimary}" 
+                                                       HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11.5" />
+                                        </Grid>
+
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="95" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="42" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="Cỡ chữ phụ đề:" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center" />
+                                            <Slider x:Name="SliderFontSize" Grid.Column="1" Minimum="16" Maximum="36" Value="22" 
+                                                    VerticalAlignment="Center" ValueChanged="SliderFontSize_ValueChanged" />
+                                            <TextBlock x:Name="TxtFontSize" Grid.Column="2" Text="22px" Foreground="{DynamicResource TextPrimary}" 
+                                                       HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11.5" FontWeight="SemiBold" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Expander>
+
+                                <!-- Expander 2: Cache & VLC Engine -->
+                                <Expander Header="🗄️ Bộ nhớ đệm (Cache) &amp; Engine LibVLC" IsExpanded="False" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <TextBlock x:Name="TxtCurrentVideoCacheInfo" Text="Cache video hiện tại: Chưa mở video" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" Margin="0,0,0,3" />
+                                        <TextBlock x:Name="TxtTotalCacheInfo" Text="Tổng bộ nhớ đệm: Đang tính..." Foreground="{DynamicResource AccentInfo}" FontSize="11.5" FontWeight="SemiBold" Margin="0,0,0,8" />
+
+                                        <WrapPanel Margin="0,0,0,12">
+                                            <Button x:Name="BtnOpenCacheManager" Content="📂 Quản lý Cache" Click="BtnOpenCacheManager_Click" 
+                                                    Style="{StaticResource BtnPrimary}" Padding="9,5" Margin="0,0,6,6" FontSize="11.5" />
+                                            <Button x:Name="BtnQuickCleanupCache" Content="🧹 Dọn &gt;30 ngày" Click="BtnQuickCleanupCache_Click" 
+                                                    Background="{DynamicResource BgPanel}" Padding="9,5" Margin="0,0,6,6" FontSize="11.5" />
+                                            <Button x:Name="BtnClearCache" Content="🗑️ Xóa Video Này" Click="BtnClearCache_Click" 
+                                                    Style="{StaticResource BtnDanger}" Padding="9,5" Margin="0,0,0,6" FontSize="11.5" />
+                                        </WrapPanel>
+
+                                        <Separator Background="{DynamicResource BorderColor}" Margin="0,0,0,10" />
+
+                                        <Grid Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Button x:Name="BtnCheckVlcUpdateTab" Grid.Column="0" Content="🔄 Cập nhật VLC" Click="BtnCheckVlcUpdate_Click" Style="{StaticResource BtnPrimary}" Padding="9,5" FontSize="11.5" Margin="0,0,8,0" />
+                                            <TextBlock x:Name="TxtVlcVersionStatus" Grid.Column="1" Text="Hiện tại: v3.0.24" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" FontSize="11.5" TextTrimming="CharacterEllipsis" />
+                                        </Grid>
+
+                                        <CheckBox x:Name="ChkAutoCheckVlc" Content="Tự động kiểm tra cập nhật VLC khi mở app" 
+                                                  IsChecked="True" Checked="ChkAutoCheckVlc_Changed" Unchecked="ChkAutoCheckVlc_Changed" 
+                                                  Foreground="{DynamicResource TextSecondary}" FontSize="11.5" />
+                                    </StackPanel>
+                                </Expander>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                </TabControl>
+            </Border>
+        </Grid>
+
+        <!-- MODAL: DELAY & SPEED ADJUSTMENT -->
+        <Border x:Name="BorderDelaySpeedModal" Grid.Row="0" Grid.RowSpan="4" Background="#AA000000" Panel.ZIndex="1200" Visibility="Collapsed">
+            <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1.5"
+                    CornerRadius="10" Padding="20" Width="440" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="25" ShadowDepth="6" Direction="270" Opacity="0.6" Color="#000000" />
+                </Border.Effect>
+                <StackPanel>
+                    <Grid Margin="0,0,0,14">
+                        <TextBlock Text="⏱ Chỉnh Delay &amp; Tốc Độ Phụ Đề" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                        <Button Content="✕" Click="BtnCloseDelaySpeed_Click" HorizontalAlignment="Right" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextSecondary}" Padding="6,2" FontSize="14" Cursor="Hand" />
+                    </Grid>
+
+                    <!-- Delay Shift Section -->
+                    <Border Background="{DynamicResource BgSurface}" CornerRadius="8" Padding="12,10" Margin="0,0,0,14" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Text="Dịch chuyển thời gian (Delay / Advance):" FontWeight="SemiBold" Foreground="{DynamicResource AccentInfo}" FontSize="12" Margin="0,0,0,6" />
+                            <TextBlock Text="Dịch toàn bộ mốc thời gian phụ đề sớm hơn (-) hoặc muộn hơn (+)." Foreground="{DynamicResource TextSecondary}" FontSize="11" Margin="0,0,0,8" />
+                            
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="TxtDelayOffsetMs" Grid.Column="0" Text="0" Margin="0,0,8,0" VerticalAlignment="Center" FontSize="12" />
+                                <Button x:Name="BtnApplyDelay" Grid.Column="1" Content="Áp dụng Delay" Click="BtnApplyDelay_Click" Padding="10,5" Background="{DynamicResource AccentPrimary}" Foreground="#FFFFFF" FontSize="11.5" />
+                            </Grid>
+
+                            <!-- Quick buttons -->
+                            <WrapPanel>
+                                <Button Content="-1.0s" Click="BtnQuickDelay_Click" Tag="-1000" Margin="0,0,4,4" Padding="6,2" FontSize="11" />
+                                <Button Content="-500ms" Click="BtnQuickDelay_Click" Tag="-500" Margin="0,0,4,4" Padding="6,2" FontSize="11" />
+                                <Button Content="-200ms" Click="BtnQuickDelay_Click" Tag="-200" Margin="0,0,4,4" Padding="6,2" FontSize="11" />
+                                <Button Content="+200ms" Click="BtnQuickDelay_Click" Tag="200" Margin="0,0,4,4" Padding="6,2" FontSize="11" />
+                                <Button Content="+500ms" Click="BtnQuickDelay_Click" Tag="500" Margin="0,0,4,4" Padding="6,2" FontSize="11" />
+                                <Button Content="+1.0s" Click="BtnQuickDelay_Click" Tag="1000" Margin="0,0,4,4" Padding="6,2" FontSize="11" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Time Stretch / Speed Section -->
+                    <Border Background="{DynamicResource BgSurface}" CornerRadius="8" Padding="12,10" Margin="0,0,0,14" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Text="Co giãn thời gian phụ đề (Speed Multiplier):" FontWeight="SemiBold" Foreground="{DynamicResource AccentInfo}" FontSize="12" Margin="0,0,0,6" />
+                            <TextBlock Text="Thay đổi tốc độ tổng thể của phụ đề (ví dụ video 25fps vs 23.976fps)." Foreground="{DynamicResource TextSecondary}" FontSize="11" Margin="0,0,0,8" />
+                            
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox x:Name="CboSpeedMultiplier" Grid.Column="0" Margin="0,0,8,0" VerticalAlignment="Center" FontSize="11">
+                                    <ComboBoxItem Content="0.90x (Chậm hơn 10%)" Tag="0.9" />
+                                    <ComboBoxItem Content="0.95x (Chậm hơn 5%)" Tag="0.95" />
+                                    <ComboBoxItem Content="0.959x (PAL 25fps -&gt; Film 23.976fps)" Tag="0.95904" />
+                                    <ComboBoxItem Content="1.0427x (Film 23.976fps -&gt; PAL 25fps)" Tag="1.0427" />
+                                    <ComboBoxItem Content="1.05x (Nhanh hơn 5%)" Tag="1.05" />
+                                    <ComboBoxItem Content="1.10x (Nhanh hơn 10%)" Tag="1.1" />
+                                </ComboBox>
+                                <Button x:Name="BtnApplySpeedMultiplier" Grid.Column="1" Content="Áp dụng Co giãn" Click="BtnApplySpeedMultiplier_Click" Padding="10,5" Background="{DynamicResource AccentPrimary}" Foreground="#FFFFFF" FontSize="11.5" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Button Content="Đóng" Click="BtnCloseDelaySpeed_Click" HorizontalAlignment="Right" Padding="14,6" FontSize="12" Background="{DynamicResource BgPanel}" />
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <!-- MODAL: DRY RUN PROMPT PREVIEW -->
+        <Border x:Name="BorderPromptPreviewModal" Grid.Row="0" Grid.RowSpan="4" Background="#AA000000" Panel.ZIndex="1200" Visibility="Collapsed">
+            <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1.5"
+                    CornerRadius="10" Padding="20" Width="680" MaxHeight="600" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="25" ShadowDepth="6" Direction="270" Opacity="0.6" Color="#000000" />
+                </Border.Effect>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                        <TextBlock Text="👁️ Xem Trước Prompt Gửi Tới AI (Dry-Run Preview)" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                        <Button Content="✕" Click="BtnClosePromptPreview_Click" HorizontalAlignment="Right" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextSecondary}" Padding="6,2" FontSize="14" Cursor="Hand" />
+                    </Grid>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="System Prompt (Đã nhúng mẫu câu lệnh, bảng thuật ngữ Glossary và tên riêng):" FontWeight="SemiBold" Foreground="{DynamicResource AccentInfo}" FontSize="12" Margin="0,0,0,4" />
+                            <TextBox x:Name="TxtPreviewSystemPrompt" IsReadOnly="True" TextWrapping="Wrap" Background="{DynamicResource BgInput}" Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource BorderColor}" Padding="8" FontSize="11" Margin="0,0,0,10" MaxHeight="220" VerticalScrollBarVisibility="Auto" />
+
+                            <TextBlock Text="User Prompt Mẫu (Lô câu phụ đề gửi đi):" FontWeight="SemiBold" Foreground="{DynamicResource AccentInfo}" FontSize="12" Margin="0,0,0,4" />
+                            <TextBox x:Name="TxtPreviewUserPrompt" IsReadOnly="True" TextWrapping="Wrap" Background="{DynamicResource BgInput}" Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource BorderColor}" Padding="8" FontSize="11" Margin="0,0,0,10" MaxHeight="180" VerticalScrollBarVisibility="Auto" />
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="Đóng" Click="BtnClosePromptPreview_Click" Padding="16,6" FontSize="12" Background="{DynamicResource BgPanel}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Border>
+
+        <!-- TOAST NOTIFICATION OVERLAY -->
+        <Border x:Name="BorderToast" Grid.Row="2" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Margin="0,0,24,20" CornerRadius="10" Padding="14,10" MaxWidth="460"
+                Background="{DynamicResource BgPopup}" BorderBrush="{DynamicResource AccentInfo}" BorderThickness="1.5"
+                Visibility="Collapsed" Panel.ZIndex="1000">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="16" ShadowDepth="4" Direction="270" Opacity="0.35" Color="#000000" />
+            </Border.Effect>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="TxtToastIcon" Grid.Column="0" Text="ℹ️" FontSize="18" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock x:Name="TxtToastTitle" Text="Thông báo" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" FontSize="12" Margin="0,0,0,2" />
+                    <TextBlock x:Name="TxtToastMessage" Text="Nội dung thông báo" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" TextWrapping="Wrap" />
+                    <Button x:Name="BtnToastAction" Content="Hành động" Click="BtnToastAction_Click" Visibility="Collapsed"
+                            Background="{DynamicResource AccentPrimary}" Foreground="#FFFFFF" Padding="8,3" FontSize="11" Margin="0,6,0,0" HorizontalAlignment="Left" Cursor="Hand" />
+                </StackPanel>
+                <Button x:Name="BtnToastClose" Grid.Column="2" Content="✕" Click="BtnToastClose_Click" 
+                        Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextSecondary}" Padding="6,2" 
+                        VerticalAlignment="Top" Cursor="Hand" ToolTip="Đóng thông báo (Esc)" 
+                        AutomationProperties.Name="Đóng thông báo" />
+            </Grid>
+        </Border>
+
+        <!-- STATUS BAR -->
+        <Border x:Name="BottomStatusBar" Grid.Row="3" Background="{DynamicResource BgStatusBar}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0" Padding="12,4">
+            <StackPanel>
+                <StackPanel x:Name="PanelTaskProgress" Visibility="Collapsed" Margin="0,2,0,4">
+                    <ProgressBar x:Name="ProgressTask" Height="6" Minimum="0" Maximum="100" Value="0" Margin="0,0,0,2" Foreground="{DynamicResource AccentInfo}" Background="{DynamicResource BgSurface}" />
+                    <TextBlock x:Name="TxtTaskProgress" Text="Đang xử lý..." Foreground="{DynamicResource TextSecondary}" FontSize="11" />
+                </StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="TxtStatus" Grid.Column="0" Text="Sẵn sàng" Foreground="{DynamicResource TextSecondary}" FontSize="12" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TxtSubtitleCount" Grid.Column="1" Text="0 câu phụ đề" Foreground="{DynamicResource TextSecondary}" FontSize="12" VerticalAlignment="Center" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
